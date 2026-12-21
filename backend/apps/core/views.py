@@ -7,6 +7,7 @@ from django.conf import settings
 from django.db import connections
 from django.db.utils import OperationalError
 from django.http import JsonResponse
+from drf_spectacular.utils import extend_schema
 from rest_framework import status as http_status
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
@@ -36,6 +37,7 @@ class HealthCheckView(APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
 
+    @extend_schema(responses={200: dict, 503: dict})
     def get(self, request):
         db_ok, db_engine = _check_database()
         overall_ok = db_ok

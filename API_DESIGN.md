@@ -1,238 +1,182 @@
-# MSME360 — API Design & Communication Strategy
+# MSME360 — API Design & Endpoint Reference
 
-> **Phase 1 deliverable** · Base path: `/api/v1/` · Style: REST over HTTPS with JSON payloads
-> Designed to serve the responsive React web app **and** future Android/iOS apps with zero backend rewrites.
-
----
-
-## 1. Versioning Strategy
-
-- **URL path versioning**: All public endpoints sit under `/api/v1/...`.
-- **Additive changes within `v1`**: New optional fields, new endpoints, and new enum values (documented as non-breaking) stay inside `v1`.
-- **Breaking changes**: Require `/api/v2/...` with a documented deprecation window (minimum 90 days for external/mobile clients) using `Deprecation` and `Sunset` HTTP response headers.
-- **OpenAPI contract**: Schema generation via `drf-spectacular` (added in Phase 2 when domain endpoints expand) will serve as the single contract for frontend TypeScript codegen and future mobile SDKs.
+> **Phase 2 deliverable** · Base path: `/api/v1/` · Style: REST over HTTPS with JSON payloads
+> OpenAPI 3 schema & interactive docs: `GET /api/v1/schema/`, `GET /api/v1/docs/`, `GET /api/v1/redoc/`
 
 ---
 
-## 2. Standard Response & Error Envelopes
+## 1. Versioning, Envelopes & Serialization
 
-### 2.1 Success envelope (single object)
-```json
-{
-  "success": true,
-  "data": {
-    "status": "ok",
-    "service": "msme360-backend",
-    "api_version": "v1"
-  },
-  "meta": {
-    "request_id": "req_7a9e3b2c1d4f4f8e",
-    "timestamp": "2026-12-21T14:50:00Z"
-  }
-}
-```
-
-### 2.2 Success envelope (paginated list)
-```json
-{
-  "success": true,
-  "data": [],
-  "meta": {
-    "request_id": "req_...",
-    "timestamp": "2026-12-21T14:50:00Z",
-    "pagination": {
-      "count": 142,
-      "page": 1,
-      "page_size": 25,
-      "total_pages": 6,
-      "next": "/api/v1/businesses/{id}/invoices/?page=2&page_size=25",
-      "previous": null
+- **Path versioning**: All endpoints live under `/api/v1/`. Breaking changes require `/api/v2/`.
+- **Success envelope**:
+  ```json
+  {
+    "success": true,
+    "data": {},
+    "meta": {
+      "request_id": "req_7a9e3b2c1d4f4f8e",
+      "timestamp": "2026-12-21T15:00:00Z"
     }
   }
-}
-```
-> High-velocity feeds (`bank_transactions`, `notifications`, `audit_logs`) will support **cursor pagination** for stable mobile infinite scrolling.
-
-### 2.3 Standard error envelope
-```json
-{
-  "success": false,
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "One or more fields are invalid.",
-    "details": {
-      "total_amount": ["Must be greater than or equal to 0.00."]
-    }
-  },
-  "meta": {
-    "request_id": "req_...",
-    "timestamp": "2026-12-21T14:50:00Z"
-  }
-}
-```
-
-### 2.4 Canonical error codes
-| HTTP Status | `error.code` | Meaning |
-| --- | --- | --- |
-| `400` | `VALIDATION_ERROR` | Invalid request body, query params, or decimal/date format |
-| `400` | `INSUFFICIENT_DATA` | Requested assessment/simulation lacks minimum verified records |
-| `401` | `AUTHENTICATION_REQUIRED` | Missing, expired, or invalid credentials |
-| `403` | `PERMISSION_DENIED` | Role lacks capability for the endpoint |
-| `403` | `CONSENT_SCOPE_REQUIRED` | Lender grant lacks required scope or has expired/been revoked |
-| `404` | `NOT_FOUND` | Resource missing or outside caller's tenant boundary (avoids ID leakage) |
-| `409` | `CONFLICT` | Duplicate upload checksum, duplicate invoice number, or stale state transition |
-| `413` | `PAYLOAD_TOO_LARGE` | Uploaded file exceeds configured limit |
-| `415` | `UNSUPPORTED_MEDIA_TYPE` | Disallowed file MIME/extension |
-| `429` | `RATE_LIMITED` | Too many requests (auth, upload, OCR triggers) |
-| `500` | `INTERNAL_ERROR` | Unexpected error (no stack trace leaked to client) |
-| `503` | `SERVICE_UNAVAILABLE` | Database or upstream dependency unavailable (e.g., degraded readiness) |
-
----
-
-## 3. Data Serialization Conventions
-
-- **Money**: **Always JSON strings** with exact scale — e.g., `"125430.50"`, never JavaScript floats (`125430.5`). Pair with `currency: "INR"` where ambiguous.
-- **Ratios / percentages**: Decimal strings (`"0.4250"` or `"18.50"`) with unambiguous field suffix (`_ratio`, `_pct`, `_days`).
-- **Dates & timestamps**: ISO-8601 UTC (`"2026-12-21T14:50:00Z"`) for timestamps; `"YYYY-MM-DD"` for calendar/invoice/accounting dates.
-- **IDs**: UUIDv4 strings.
-- **Idempotency**: State-changing ingestion/trigger endpoints (`uploads`, `reconciliation/runs`, `credit-passports/generate`) accept an optional `Idempotency-Key` header to survive mobile/flaky network retries.
-- **Async jobs**: Long-running tasks return `202 Accepted` with `{ "job_id": "...", "status": "PENDING", "poll_url": "..." }`.
-
----
-
-## 4. Authentication & Headers
-
-| Header | Purpose |
-| --- | --- |
-| `Authorization: Bearer <access_token>` | Primary auth header for web in-memory token and future mobile apps |
-| `Accept-Language: en \| mr \| hi` | Fallback locale when unauthenticated; authenticated user's DB `preferred_language` takes precedence unless explicitly overridden |
-| `X-Request-ID` | Client-supplied or server-generated correlation ID echoed on every response |
-| `Idempotency-Key` | Optional dedupe token for retried mutations |
-
-Web refresh tokens are issued in an `HttpOnly; Secure; SameSite=Lax` cookie scoped to `/api/v1/auth/refresh/`, while mobile clients use the refresh payload securely inside OS Keystore/Keychain (controlled via `X-Client-Platform: web | android | ios`).
-
----
-
-## 5. Phase 1 Implemented Endpoint
-
-| Method | Path | Auth | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/api/v1/health/` | Public (`AllowAny`) | Reports API service status, version, environment label, timestamp, and PostgreSQL/database connectivity status. Returns `200` when healthy, `503` when DB check fails. |
-
-Example `200 OK` response:
-```json
-{
-  "success": true,
-  "data": {
-    "status": "ok",
-    "service": "msme360-backend",
-    "api_version": "v1",
-    "environment": "development",
-    "database": {
-      "status": "ok",
-      "engine": "postgresql"
+  ```
+- **Paginated envelope**: Adds `meta.pagination` (`count`, `page`, `page_size`, `total_pages`, `next`, `previous`).
+- **Error envelope**:
+  ```json
+  {
+    "success": false,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "One or more fields are invalid.",
+      "details": {}
     },
-    "supported_languages": ["en", "mr", "hi"]
-  },
-  "meta": {
-    "request_id": "req_...",
-    "timestamp": "2026-12-21T14:50:00Z"
+    "meta": {
+      "request_id": "req_7a9e3b2c1d4f4f8e",
+      "timestamp": "2026-12-21T15:00:00Z"
+    }
   }
+  ```
+- **Decimal precision**: All monetary amounts (`amount`, `total_amount`, `outstanding_amount`, `emi_amount`, etc.) serialize as **exact decimal strings** (e.g., `"125430.75"`), never floats.
+- **Tenant & consent isolation**:
+  - Every `/businesses/{business_id}/...` endpoint checks active `BusinessMembership` (or active, unexpired, non-revoked `BusinessAccessGrant` with required scope for `LENDER` read access).
+  - Unrelated or unauthorized `business_id`s return `404 NOT_FOUND` (preventing business UUID enumeration); insufficient member roles or missing consent scopes return `403 PERMISSION_DENIED` / `403 CONSENT_SCOPE_REQUIRED`.
+
+---
+
+## 2. Authentication (`Authorization: Bearer <access_token>`)
+
+- **Access token lifetime**: `15 minutes` (`JWT_ACCESS_TOKEN_MINUTES`)
+- **Refresh token lifetime**: `7 days` (`JWT_REFRESH_TOKEN_DAYS`), rotating (`ROTATE_REFRESH_TOKENS=True`, `BLACKLIST_AFTER_ROTATION=True`)
+- **Mobile & Web compatibility**: Standard Bearer header + JSON refresh/logout payloads support both the React SPA and future Android/iOS apps identically.
+
+---
+
+## 3. Implemented Endpoints (Phase 1 + Phase 2)
+
+### 3.1 Health & OpenAPI Documentation
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/health/` | Public | Service status, API version, DB engine & connectivity check (`200` / `503`) |
+| `GET` | `/api/v1/schema/` | Public | OpenAPI 3 JSON/YAML schema |
+| `GET` | `/api/v1/docs/` | Public | Swagger UI |
+| `GET` | `/api/v1/redoc/` | Public | ReDoc UI |
+
+### 3.2 Authentication & Profile (`apps.accounts`)
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/register/` | Public | Register `MSME_OWNER` or `LENDER` (`ADMIN` blocked); returns user + JWT pair |
+| `POST` | `/api/v1/auth/login/` | Public | Email + password login; returns user + JWT pair |
+| `POST` | `/api/v1/auth/token/refresh/` | Public | Rotate refresh token and issue new access + refresh tokens |
+| `POST` | `/api/v1/auth/logout/` | Bearer | Blacklist refresh token |
+| `GET, PATCH` | `/api/v1/auth/me/` | Bearer | Retrieve or update `first_name`, `last_name`, `phone_number`, `preferred_language` |
+
+**Example — Login (`POST /api/v1/auth/login/`)**
+```json
+// Request
+{
+  "email": "asha.kulkarni@example.com",
+  "password": "StrongPassword!2026"
+}
+
+// Response 200 OK
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "b19d...",
+      "email": "asha.kulkarni@example.com",
+      "first_name": "Asha",
+      "last_name": "Kulkarni",
+      "full_name": "Asha Kulkarni",
+      "phone_number": "+919800000001",
+      "preferred_language": "mr",
+      "role": "MSME_OWNER",
+      "account_status": "ACTIVE"
+    },
+    "tokens": {
+      "access": "<jwt>",
+      "refresh": "<jwt>"
+    }
+  },
+  "meta": { "request_id": "req_...", "timestamp": "2026-12-21T15:00:00Z" }
 }
 ```
-*(No database hostnames, credentials, secret keys, or stack traces are exposed in `/health/`.)*
+
+### 3.3 Businesses, Memberships & Consent Grants (`apps.businesses`, `apps.memberships`)
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/businesses/` | Authenticated | List businesses via active membership or valid lender consent grant |
+| `POST` | `/api/v1/businesses/` | Non-Lender | Create business (`gstin`, `pan`, `establishment_date` optional) & assign `OWNER` |
+| `GET` | `/api/v1/businesses/{id}/` | Member or Grant (`BUSINESS_PROFILE`) | Retrieve business profile (`pan_masked` only, never plaintext PAN) |
+| `PATCH` | `/api/v1/businesses/{id}/` | `OWNER` / `MANAGER` | Update mutable profile fields (`business_code` immutable) |
+| `GET, POST` | `/api/v1/businesses/{id}/members/` | Member (GET) / `OWNER`,`MANAGER` (POST) | List or add/reactivate members (`MANAGER` can only assign `STAFF`) |
+| `PATCH` | `/api/v1/businesses/{id}/members/{member_id}/` | `OWNER` | Change role/status (prevents removing last active `OWNER`) |
+| `GET, POST` | `/api/v1/businesses/{id}/access-grants/` | `OWNER`,`MANAGER` (GET) / `OWNER` (POST) | List or create explicit scoped, time-bounded consent grants |
+| `POST` | `/api/v1/businesses/{id}/access-grants/{grant_id}/revoke/` | `OWNER` | Immediately revoke consent grant |
+
+### 3.4 Financial Data, Inventory & Loans (`apps.financial_data`)
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| `GET, POST` | `/api/v1/businesses/{id}/data-sources/` | Member / Grant (`DATA_SOURCES`) | List or register private financial data source metadata (no public HTTP URLs) |
+| `GET, PATCH` | `/api/v1/businesses/{id}/data-sources/{source_id}/` | Member / `OWNER`,`MANAGER` (PATCH) | View or update data source status/period |
+| `GET, POST` | `/api/v1/businesses/{id}/transactions/` | Member / Grant (`FINANCIAL_TRANSACTIONS`) | List (filterable by type, category, direction, status, date) or record transaction with idempotency |
+| `GET, PATCH` | `/api/v1/businesses/{id}/transactions/{tx_id}/` | Member / `OWNER`,`MANAGER` (PATCH) | View or update transaction |
+| `GET, POST` | `/api/v1/businesses/{id}/inventory/` | Member / Grant (`INVENTORY`) | List or create inventory SKUs |
+| `GET, POST` | `/api/v1/businesses/{id}/inventory/{item_id}/movements/` | Member / Write Member | View movement history or record atomic purchase/sale/adjustment/return |
+| `GET, POST` | `/api/v1/businesses/{id}/loans/` | Member / Grant (`LOANS`) | List or create loan/liability records (supports incomplete fields) |
+| `GET, PATCH` | `/api/v1/businesses/{id}/loans/{loan_id}/` | Member / `OWNER`,`MANAGER` (PATCH) | View or update loan record |
+
+### 3.5 Customers, Suppliers, Invoices & Payments (`apps.invoices`)
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| `GET, POST` | `/api/v1/businesses/{id}/customers/` | Member / Grant (`INVOICES`) | List (contact info omitted) or create customer |
+| `GET, PATCH` | `/api/v1/businesses/{id}/customers/{customer_id}/` | Member / Write Member | Detail (lender grant receives summary without personal contact info) |
+| `GET, POST` | `/api/v1/businesses/{id}/suppliers/` | Member / Grant (`INVOICES`) | List (contact info omitted) or create supplier |
+| `GET, PATCH` | `/api/v1/businesses/{id}/suppliers/{supplier_id}/` | Member / Write Member | Detail (lender grant receives summary without personal contact info) |
+| `GET, POST` | `/api/v1/businesses/{id}/invoices/` | Member / Grant (`INVOICES`) | List or create customer/supplier invoice (prevents duplicates per business & type) |
+| `GET, PATCH` | `/api/v1/businesses/{id}/invoices/{invoice_id}/` | Member / `OWNER`,`MANAGER` (PATCH) | View or update due date/status/notes |
+| `GET, POST` | `/api/v1/businesses/{id}/invoices/{invoice_id}/payments/` | Member / Write Member | List payments or apply partial/full payment atomically |
+
+**Example — Partial Invoice Payment (`POST /api/v1/businesses/{id}/invoices/{invoice_id}/payments/`)**
+```json
+// Request
+{
+  "payment_date": "2026-11-10",
+  "amount": "400.25",
+  "payment_reference": "NEFT-01"
+}
+
+// Response 201 Created
+{
+  "success": true,
+  "data": {
+    "payment": {
+      "id": "...",
+      "payment_date": "2026-11-10",
+      "amount": "400.25",
+      "payment_reference": "NEFT-01"
+    },
+    "invoice": {
+      "id": "...",
+      "invoice_number": "INV-2026-001",
+      "total_amount": "1000.00",
+      "amount_paid": "400.25",
+      "outstanding_amount": "599.75",
+      "payment_status": "PARTIALLY_PAID"
+    }
+  },
+  "meta": { "request_id": "req_...", "timestamp": "2026-12-21T15:00:00Z" }
+}
+```
+
+### 3.6 Notifications & Preferences (`apps.notifications`)
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/notifications/` | Bearer | Caller's notifications (filterable by `is_read`, `severity`, `notification_type`, `business_id`) |
+| `PATCH` | `/api/v1/notifications/{id}/read/` | Bearer | Mark caller's notification read (`404` for other users' notifications) |
+| `GET, PATCH` | `/api/v1/notifications/preferences/` | Bearer | Retrieve or update in-app, email, push, financial alert toggles & `preferred_language` |
 
 ---
 
-## 6. Planned Endpoint Map (`/api/v1/`)
+## 4. Planned Future Endpoints (Phases 3–8)
 
-All routes below are **planned** (not implemented in Phase 1).
-
-### 6.1 Auth & User Preferences (`apps.accounts`) — Phase 2
-- `POST /api/v1/auth/register/` — Register MSME Owner (Lender/Admin accounts provisioned or verified separately)
-- `POST /api/v1/auth/login/` — Obtain access token + refresh cookie/token
-- `POST /api/v1/auth/refresh/` — Rotate refresh token
-- `POST /api/v1/auth/logout/` — Revoke current refresh session
-- `GET /api/v1/auth/me/` — Current user profile, role, active business/lender memberships, `preferred_language`
-- `PATCH /api/v1/users/me/preferences/` — Update `preferred_language` (`en`/`mr`/`hi`), timezone, display preferences
-
-### 6.2 Businesses & Consent (`apps.businesses`) — Phase 2
-- `GET, POST /api/v1/businesses/` — List caller's businesses / create business profile
-- `GET, PATCH /api/v1/businesses/{business_id}/` — Business profile details
-- `GET, POST /api/v1/businesses/{business_id}/members/` — Team membership management (Owner)
-- `GET, POST /api/v1/businesses/{business_id}/access-grants/` — List / grant lender access with scopes & expiry (Owner)
-- `POST /api/v1/businesses/{business_id}/access-grants/{grant_id}/revoke/` — Immediate revocation (Owner)
-
-### 6.3 Financial Data Uploads & Ledger (`apps.financials`) — Phase 2
-- `POST /api/v1/businesses/{business_id}/uploads/` — Upload statement/invoice batch (`multipart/form-data`)
-- `GET /api/v1/businesses/{business_id}/uploads/` — Upload history & validation statuses
-- `GET /api/v1/businesses/{business_id}/bank-accounts/` — Bank account metadata
-- `GET /api/v1/businesses/{business_id}/transactions/` — Filterable ledger (cursor paginated)
-- `GET, POST /api/v1/businesses/{business_id}/statements/` — Period financial statements
-
-### 6.4 Invoices, OCR & Counterparties (`apps.invoices`) — Phase 3
-- `GET, POST /api/v1/businesses/{business_id}/counterparties/`
-- `GET, POST /api/v1/businesses/{business_id}/invoices/`
-- `GET, PATCH /api/v1/businesses/{business_id}/invoices/{invoice_id}/`
-- `POST /api/v1/businesses/{business_id}/invoices/{invoice_id}/extract/` — Trigger OCR (`202 Accepted`)
-- `POST /api/v1/businesses/{business_id}/invoices/{invoice_id}/verify/` — Human review sign-off
-
-### 6.5 Reconciliation (`apps.reconciliation`) — Phase 3
-- `POST /api/v1/businesses/{business_id}/reconciliation/runs/` — Start run (`202 Accepted`)
-- `GET /api/v1/businesses/{business_id}/reconciliation/runs/{run_id}/`
-- `GET /api/v1/businesses/{business_id}/reconciliation/matches/`
-- `POST /api/v1/businesses/{business_id}/reconciliation/matches/{match_id}/review/` — Confirm/reject match
-- `GET /api/v1/businesses/{business_id}/reconciliation/discrepancies/`
-
-### 6.6 Financial Analytics, Working Capital, Stress & Inventory (`apps.analytics`) — Phase 4–5
-- `POST /api/v1/businesses/{business_id}/health-assessments/compute/`
-- `GET /api/v1/businesses/{business_id}/health-assessments/` (history) & `/latest/`
-- `GET /api/v1/businesses/{business_id}/working-capital/latest/` & `/history/`
-- `GET /api/v1/businesses/{business_id}/cash-flow/analytics/`
-- `POST, GET /api/v1/businesses/{business_id}/cash-flow/forecasts/` (`horizon_days=30|60|90|180`)
-- `GET /api/v1/businesses/{business_id}/counterparty-risk/`
-- `GET /api/v1/businesses/{business_id}/inventory/insights/`
-- `GET /api/v1/businesses/{business_id}/stress-radar/signals/`
-- `POST /api/v1/businesses/{business_id}/stress-radar/signals/{id}/acknowledge/`
-
-### 6.7 Explainable Credit Passport, Risk, Roadmap & Advisor (`apps.credit`) — Phase 5–6
-- `POST /api/v1/businesses/{business_id}/credit-passports/generate/`
-- `GET /api/v1/businesses/{business_id}/credit-passports/` (history) & `/latest/` (includes `factors` + `evidence_refs`)
-- `GET /api/v1/businesses/{business_id}/risk-indicators/`
-- `GET, PATCH /api/v1/businesses/{business_id}/roadmap/`
-- `GET /api/v1/businesses/{business_id}/growth-advisories/`
-
-### 6.8 Digital Twin, What-if Simulator & Rescue (`apps.simulations`) — Phase 6
-- `POST, GET /api/v1/businesses/{business_id}/digital-twin/snapshots/`
-- `POST, GET /api/v1/businesses/{business_id}/simulations/`
-- `GET /api/v1/businesses/{business_id}/simulations/{sim_id}/`
-- `POST, GET /api/v1/businesses/{business_id}/rescue-plans/`
-
-### 6.9 Lender Investigation (`apps.lender`) — Phase 7 *(Role: `LENDER`)*
-- `GET /api/v1/lender/cases/` — Only consented businesses linked to caller's `lender_org_id`
-- `GET /api/v1/lender/cases/{case_id}/dossier/` — Aggregated authorized view (health, passport, factors, reconciliation summary)
-- `GET, POST /api/v1/lender/cases/{case_id}/notes/` — Internal lender notes (never exposed to MSME Owner)
-- `GET, POST /api/v1/lender/cases/{case_id}/evidence-requests/`
-- `POST /api/v1/lender/cases/{case_id}/decision/`
-
-### 6.10 Notifications (`apps.notifications`) — Phase 2+
-- `GET /api/v1/notifications/` (cursor paginated, unread filter)
-- `GET /api/v1/notifications/unread-count/`
-- `POST /api/v1/notifications/{id}/read/` & `/read-all/`
-- `GET, PUT /api/v1/notifications/preferences/`
-
-### 6.11 Platform Administration (`apps.core` / `apps.accounts`) — Phase 2+ *(Role: `ADMIN`)*
-- `GET /api/v1/admin/users/` & `PATCH /api/v1/admin/users/{id}/status/`
-- `GET /api/v1/admin/audit-logs/` (cursor paginated, filter by business/actor/action/date)
-- `GET /api/v1/admin/system/metrics/` (platform activity aggregates, no raw financial payload leak)
-- `GET, PATCH /api/v1/admin/config/` (feature flags, thresholds, maintenance banners)
-
----
-
-## 7. Security & Testing Requirements for Every New Endpoint
-
-1. Explicit `permission_classes` (deny-by-default via `IsAuthenticated` in `REST_FRAMEWORK.DEFAULT_PERMISSION_CLASSES`; `/health/` explicitly overrides with `AllowAny`).
-2. Tenant/consent isolation test asserting Business A cannot read/mutate Business B (`404` or `403`).
-3. Role boundary test asserting `MSME_OWNER` cannot call `/lender/*` or `/admin/*`, and `LENDER` cannot mutate MSME ledger data or access revoked grants.
-4. Decimal serialization test confirming money values serialize as strings without floating-point drift.
-5. Rate limiting (`DRF ScopedRateThrottle`) on auth, file uploads, OCR extraction, and simulation triggers.
+OCR extraction jobs, reconciliation matching runs, financial health assessments, working capital analytics, cash-flow forecasting, Credit Passport, Digital Twin, What-if Simulator, and Lender Investigation Dashboard endpoints are documented in [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) and deferred to Phases 3–8.

@@ -2,7 +2,7 @@
 
 from rest_framework.permissions import BasePermission
 
-from apps.accounts.models import UserRole
+from apps.accounts.models import AccountStatus, UserRole
 
 
 class _HasRole(BasePermission):
@@ -14,6 +14,7 @@ class _HasRole(BasePermission):
             user
             and user.is_authenticated
             and user.is_active
+            and getattr(user, "account_status", AccountStatus.ACTIVE) == AccountStatus.ACTIVE
             and getattr(user, "role", None) in self.allowed_roles
         )
 

@@ -2,8 +2,8 @@
 
 **MSME360** is a modular, production-minded FinTech platform for MSME financial intelligence, working-capital diagnostics, explainable credit readiness, business simulation, and lender investigation.
 
-> **Current status: Phase 1 — Product Architecture & Project Foundation.**
-> Core architecture, database/API design, Django modular monolith scaffold, React + Vite + TypeScript frontend shell, EN/MR/HI localization structure, and the live `/api/v1/health/` handshake are implemented. Financial engines, authentication, uploads, OCR, credit scoring, simulations, and lender dashboards are intentionally deferred to Phases 2–8.
+> **Current status: Phase 2 — Database Architecture & Backend Core complete.**
+> Neon PostgreSQL configuration (pooled + direct migrations + SSL), modular Django apps (`accounts`, `businesses`, `memberships`, `financial_data`, `invoices`, `notifications`, `audit`), JWT authentication, business-level isolation, explicit consent grants, OpenAPI docs (`/api/v1/docs/`), and the Phase 1 React + Vite + TypeScript frontend foundation are implemented. Financial scoring, forecasting, OCR, and Digital Twin engines remain deferred to Phases 3–8.
 
 ---
 
@@ -12,8 +12,10 @@
 | Document | Contents |
 | --- | --- |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Modular monolith design, layer rules, RBAC/tenant isolation, notifications, multilingual strategy, technical risks |
-| [DATABASE_DESIGN.md](./DATABASE_DESIGN.md) | PostgreSQL 16 schema, ER diagram, decimal precision rules, append-only snapshots, indexing |
-| [API_DESIGN.md](./API_DESIGN.md) | `/api/v1/` versioning, response/error envelopes, auth headers, Phase 1 & planned endpoint catalog |
+| [DATABASE_DESIGN.md](./DATABASE_DESIGN.md) | Neon PostgreSQL schema, Mermaid ER diagram, decimal precision rules, constraints, indexing |
+| [API_DESIGN.md](./API_DESIGN.md) | `/api/v1/` versioning, response/error envelopes, JWT auth, Phase 2 implemented endpoint catalog |
+| [BACKEND_SETUP.md](./BACKEND_SETUP.md) | Neon connection setup, migrations, dev server, OpenAPI docs, and test execution commands |
+| [ENVIRONMENT_VARIABLES.md](./ENVIRONMENT_VARIABLES.md) | Complete reference for `backend/.env` and `frontend/.env` variables |
 | [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) | 8 gated phases covering all 20 modules, dependency graph, and risk register |
 
 ---

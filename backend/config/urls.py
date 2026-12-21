@@ -1,18 +1,33 @@
-"""Root URL configuration for MSME360 API."""
+"""Root URL configuration for MSME360 API (/api/v1/)."""
 
 from django.contrib import admin
 from django.urls import include, path
+from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularRedocView,
+    SpectacularSwaggerView,
+)
 
 from apps.core.views import custom_404_view, custom_500_view
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", include("apps.core.urls")),
-    # Planned feature routers mounted under /api/v1/ in subsequent phases:
-    # path("api/v1/auth/", include("apps.accounts.urls")),
-    # path("api/v1/businesses/", include("apps.businesses.urls")),
-    # path("api/v1/notifications/", include("apps.notifications.urls")),
-    # path("api/v1/lender/", include("apps.lender.urls")),
+    path("api/v1/auth/", include("apps.accounts.urls")),
+    path("api/v1/businesses/", include("apps.businesses.urls")),
+    path("api/v1/notifications/", include("apps.notifications.urls")),
+    # OpenAPI schema and interactive API documentation
+    path("api/v1/schema/", SpectacularAPIView.as_view(), name="openapi-schema"),
+    path(
+        "api/v1/docs/",
+        SpectacularSwaggerView.as_view(url_name="openapi-schema"),
+        name="swagger-ui",
+    ),
+    path(
+        "api/v1/redoc/",
+        SpectacularRedocView.as_view(url_name="openapi-schema"),
+        name="redoc",
+    ),
 ]
 
 handler404 = custom_404_view

@@ -1,10 +1,21 @@
-"""Shared Django settings for MSME360 modular monolith."""
+"""Shared Django settings for MSME360 modular monolith (Neon PostgreSQL ready)."""
 
 import os
+import sys
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+MIGRATION_COMMANDS = {
+    "migrate",
+    "makemigrations",
+    "showmigrations",
+    "sqlmigrate",
+    "inspectdb",
+    "dbshell",
+}
 
 
 def env_bool(name: str, default: bool = False) -> bool:
@@ -14,6 +25,13 @@ def env_bool(name: str, default: bool = False) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def env_int(name: str, default: int) -> int:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    return int(raw)
+
+
 def env_list(name: str, default: list[str] | None = None) -> list[str]:
     raw = os.getenv(name)
     if not raw:
@@ -21,10 +39,42 @@ def env_list(name: str, default: list[str] | None = None) -> list[str]:
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
-def build_postgres_database_config() -> dict:
-    """Build PostgreSQL DATABASES['default'] from DATABASE_URL or DB_* vars."""
-    database_url = os.getenv("DATABASE_URL", "").strip()
-    conn_max_age = int(os.getenv("DB_CONN_MAX_AGE", "60"))
+def _is_migration_invocation() -> bool:
+    return any(arg in MIGRATION_COMMANDS for arg in sys.argv[1:3])
+
+
+def _select_postgres_url(env_profile: str) -> tuple[str, bool]:
+    """Select direct URL for schema migrations or pooled URL for app traffic."""
+    use_direct = env_bool("USE_DIRECT_DB", False) or _is_migration_invocation()
+    direct_url = os.getenv("DIRECT_DATABASE_URL", "").strip()
+
+    if env_profile == "production":
+        primary_url = (
+            os.getenv("PROD_DATABASE_URL", "").strip()
+            or os.getenv("DATABASE_URL", "").strip()
+        )
+    elif env_profile == "test":
+        primary_url = (
+            os.getenv("TEST_DATABASE_URL", "").strip()
+            or os.getenv("DATABASE_URL", "").strip()
+        )
+    else:
+        primary_url = (
+            os.getenv("DEV_DATABASE_URL", "").strip()
+            or os.getenv("DATABASE_URL", "").strip()
+        )
+
+    if use_direct and direct_url:
+        return direct_url, True
+    return primary_url, False
+
+
+def build_postgres_database_config(env_profile: str = "development") -> dict:
+    """Build PostgreSQL DATABASES['default'] supporting Neon pooled & direct URLs."""
+    database_url, using_direct = _select_postgres_url(env_profile)
+    connect_timeout = env_int("DB_CONNECT_TIMEOUT", 10)
+    default_sslmode = os.getenv("DB_SSLMODE", "require").strip() or "require"
+    explicit_conn_max_age = os.getenv("DB_CONN_MAX_AGE", "").strip()
 
     if database_url:
         parsed = urlparse(database_url)
@@ -32,30 +82,61 @@ def build_postgres_database_config() -> dict:
             raise ValueError(
                 f"Unsupported DATABASE_URL scheme '{parsed.scheme}'. Expected postgresql://."
             )
-        options = {k: v[0] for k, v in parse_qs(parsed.query).items() if v}
+        hostname = parsed.hostname or ""
+        is_pooler = "-pooler" in hostname or env_bool("DB_POOLED", False)
+
+        query_options = {k: v[0] for k, v in parse_qs(parsed.query).items() if v}
+        options: dict = {"connect_timeout": connect_timeout}
+        options.update(query_options)
+        options.setdefault("sslmode", default_sslmode)
+
+        sslrootcert = os.getenv("DB_SSLROOTCERT", "").strip()
+        if sslrootcert:
+            options.setdefault("sslrootcert", sslrootcert)
+
+        if explicit_conn_max_age:
+            conn_max_age = int(explicit_conn_max_age)
+        elif using_direct or is_pooler:
+            # Neon PgBouncer handles pooling; short/zero conn_max_age avoids stale pooled handles.
+            conn_max_age = 0
+        else:
+            conn_max_age = 60
+
         config: dict = {
             "ENGINE": "django.db.backends.postgresql",
             "NAME": unquote(parsed.path.lstrip("/")),
             "USER": unquote(parsed.username or ""),
             "PASSWORD": unquote(parsed.password or ""),
-            "HOST": parsed.hostname or "127.0.0.1",
+            "HOST": hostname or "127.0.0.1",
             "PORT": str(parsed.port or 5432),
             "CONN_MAX_AGE": conn_max_age,
             "CONN_HEALTH_CHECKS": True,
+            "OPTIONS": options,
         }
-        if options:
-            config["OPTIONS"] = options
+        if is_pooler or env_bool("DB_DISABLE_SERVER_SIDE_CURSORS", False):
+            # Required for PgBouncer transaction pooling (Neon -pooler).
+            config["DISABLE_SERVER_SIDE_CURSORS"] = True
         return config
+
+    # Discrete DB_* fallback (never hardcodes a real password)
+    conn_max_age = int(explicit_conn_max_age) if explicit_conn_max_age else 60
+    host = os.getenv("DB_HOST", "127.0.0.1")
+    pg_options: dict = {"connect_timeout": connect_timeout}
+    if host not in {"127.0.0.1", "localhost", ""}:
+        pg_options["sslmode"] = default_sslmode
+    elif os.getenv("DB_SSLMODE", "").strip():
+        pg_options["sslmode"] = default_sslmode
 
     return {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.getenv("DB_NAME", "msme360"),
         "USER": os.getenv("DB_USER", "msme360"),
         "PASSWORD": os.getenv("DB_PASSWORD", ""),
-        "HOST": os.getenv("DB_HOST", "127.0.0.1"),
+        "HOST": host,
         "PORT": os.getenv("DB_PORT", "5432"),
         "CONN_MAX_AGE": conn_max_age,
         "CONN_HEALTH_CHECKS": True,
+        "OPTIONS": pg_options,
     }
 
 
@@ -82,21 +163,19 @@ DJANGO_APPS = [
 THIRD_PARTY_APPS = [
     "corsheaders",
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
+    "drf_spectacular",
 ]
 
 LOCAL_APPS = [
     "apps.core",
+    "apps.audit",
     "apps.accounts",
-    # Planned product apps (activated phase-by-phase per DEVELOPMENT_ROADMAP.md):
-    # "apps.businesses",      # Phase 2: Business profiles, memberships, lender consent grants
-    # "apps.financials",      # Phase 2: Uploads, bank accounts, transactions, statements
-    # "apps.notifications",   # Phase 2+: In-app, email, and future push alerts
-    # "apps.invoices",        # Phase 3: Counterparties, invoices, line items, OCR jobs
-    # "apps.reconciliation",  # Phase 3: Runs, matches, discrepancies
-    # "apps.analytics",       # Phase 4-5: Health, cashflow, working capital, stress, inventory
-    # "apps.credit",          # Phase 5-6: Credit passport, risk indicators, roadmap, advisor
-    # "apps.simulations",     # Phase 6-7: Digital twin, what-if simulator, rescue engine
-    # "apps.lender",          # Phase 8: Cases, investigation notes, evidence requests, decisions
+    "apps.businesses",
+    "apps.memberships",
+    "apps.financial_data",
+    "apps.invoices",
+    "apps.notifications",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -134,13 +213,21 @@ TEMPLATES = [
     },
 ]
 
-# Database: PostgreSQL is the canonical primary database.
+# Database: Neon PostgreSQL is the canonical primary database.
 DATABASES = {
-    "default": build_postgres_database_config(),
+    "default": build_postgres_database_config(DJANGO_ENV),
 }
 
 # Custom User model locked from Phase 1
 AUTH_USER_MODEL = "accounts.User"
+
+# Strong Argon2 password hashing (with PBKDF2 fallback)
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA256PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -192,8 +279,7 @@ CORS_EXPOSE_HEADERS = ["x-request-id"]
 # Django REST Framework — deny-by-default; public endpoints opt in explicitly.
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
-        # Phase 2: add JWT authentication for web (memory token) and mobile clients.
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -204,11 +290,41 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": [
         "rest_framework.parsers.JSONParser",
     ],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.StandardPageNumberPagination",
     "PAGE_SIZE": 25,
     "COERCE_DECIMAL_TO_STRING": True,
     "DATETIME_FORMAT": "%Y-%m-%dT%H:%M:%SZ",
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env_int("JWT_ACCESS_TOKEN_MINUTES", 15)),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=env_int("JWT_REFRESH_TOKEN_DAYS", 7)),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": True,
+    "ALGORITHM": "HS256",
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "MSME360 API",
+    "DESCRIPTION": (
+        "Versioned REST API for MSME360 financial intelligence, business governance, "
+        "consent-based access control, ledger/invoice ingestion, and notifications."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": r"/api/v1",
+    "ENUM_NAME_OVERRIDES": {
+        "UserRoleEnum": "apps.accounts.models.UserRole",
+        "MembershipRoleEnum": "apps.memberships.models.MembershipRole",
+    },
 }
 
 # Email baseline

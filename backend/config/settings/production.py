@@ -1,11 +1,11 @@
-"""Strict production settings for MSME360 backend."""
+"""Strict production settings for MSME360 backend (Neon PostgreSQL + SSL required)."""
 
 import os
 
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F401, F403
-from .base import ALLOWED_HOSTS
+from .base import ALLOWED_HOSTS, DATABASES, build_postgres_database_config
 
 DEBUG = False
 
@@ -16,9 +16,24 @@ if not SECRET_KEY:
 if not ALLOWED_HOSTS:
     raise ImproperlyConfigured("ALLOWED_HOSTS environment variable is required in production.")
 
-if not (os.getenv("DATABASE_URL") or (os.getenv("DB_NAME") and os.getenv("DB_PASSWORD"))):
+if not (
+    os.getenv("PROD_DATABASE_URL")
+    or os.getenv("DATABASE_URL")
+    or (os.getenv("DB_NAME") and os.getenv("DB_PASSWORD") and os.getenv("DB_HOST"))
+):
     raise ImproperlyConfigured(
-        "PostgreSQL credentials (DATABASE_URL or DB_NAME + DB_PASSWORD) are required in production."
+        "Neon/PostgreSQL credentials (PROD_DATABASE_URL or DATABASE_URL, or DB_NAME+DB_PASSWORD+DB_HOST) "
+        "are required in production."
+    )
+
+DATABASES = {
+    "default": build_postgres_database_config("production"),
+}
+
+sslmode = DATABASES["default"].get("OPTIONS", {}).get("sslmode", "")
+if sslmode not in {"require", "verify-ca", "verify-full"}:
+    raise ImproperlyConfigured(
+        "Production PostgreSQL connections must enforce SSL (sslmode=require, verify-ca, or verify-full)."
     )
 
 # Transport & browser security headers
