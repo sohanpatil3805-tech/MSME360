@@ -1,0 +1,10 @@
+# Phase 1 — Core backend dependencies (lean modular monolith)
+Django>=5.1,<5.3
+djangorestframework>=3.15,<3.17
+django-cors-headers>=4.4,<5.0
+psycopg[binary]>=3.2,<4.0
+python-dotenv>=1.0,<2.0
+
+# Planned additions (introduce only in the phase that needs them):
+# - Phase 2: argon2-cffi, djangorestframework-simplejwt, drf-spectacular
+# - Phase 3: celery, redis, openpyxl, Pillow, django-storages[s3]

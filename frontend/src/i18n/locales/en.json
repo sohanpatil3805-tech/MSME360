@@ -1,0 +1,98 @@
+{
+  "app": {
+    "name": "MSME360",
+    "tagline": "Financial Intelligence & Credit Empowerment",
+    "phaseBadge": "Phase 1 · Foundation"
+  },
+  "nav": {
+    "overview": "Foundation Overview",
+    "settings": "System & Preferences",
+    "modulesHeading": "Planned Modules",
+    "rolePreviewLabel": "Role Lens (Preview)",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu"
+  },
+  "roles": {
+    "owner": {
+      "label": "MSME Owner",
+      "scope": "Own business records, uploads, simulations, credit readiness & consent grants."
+    },
+    "lender": {
+      "label": "Lender / Investigator",
+      "scope": "Read-only consented assessments, risk evidence, private investigation notes."
+    },
+    "admin": {
+      "label": "Platform Admin",
+      "scope": "User governance, audit logs, system health & platform settings."
+    }
+  },
+  "status": {
+    "connected": "API Connected",
+    "checking": "Checking API…",
+    "degraded": "API Degraded",
+    "unreachable": "API Offline",
+    "foundationReady": "Foundation Ready",
+    "planned": "Planned"
+  },
+  "overview": {
+    "title": "Architecture & Platform Foundation",
+    "subtitle": "Modular monolith foundation connecting React, Vite, TypeScript, and Django REST Framework. Financial engines and real datasets activate in Phases 2–8 with zero synthetic metrics.",
+    "recheck": "Re-check health",
+    "healthCardTitle": "Backend Health Probe",
+    "healthCardSubtitle": "Live response from GET /api/v1/health/ via Axios client",
+    "fields": {
+      "service": "Service",
+      "apiVersion": "API Version",
+      "environment": "Environment",
+      "database": "Database",
+      "latency": "Latency",
+      "requestId": "Request ID",
+      "languages": "Supported Locales",
+      "checkedAt": "Checked At"
+    },
+    "principlesTitle": "Active Engineering Guardrails",
+    "principles": {
+      "decimalTitle": "Backend Decimal Engine",
+      "decimalBody": "Pure Python Decimal helpers live in backend/domain/money.py. Float currency math is rejected.",
+      "isolationTitle": "Tenant & Consent Isolation",
+      "isolationBody": "RBAC primitives and UUID keys are active; business-level consent grants arrive in Phase 2.",
+      "auditTitle": "Audit & Snapshot History",
+      "auditBody": "Append-only AuditLog model is scaffolded; assessments store versioned snapshots, never overwrites.",
+      "honestTitle": "Zero Fake Financial Data",
+      "honestBody": "No mock KPIs, dummy charts, or fabricated ML scores are rendered prior to real data ingestion."
+    },
+    "modulesTitle": "Product Module Architecture (20 Modules)",
+    "modulesSubtitle": "Filtered by the active role lens above and optional phase selector.",
+    "allPhases": "All Phases",
+    "phaseLabel": "Phase",
+    "noModulesMatch": "No modules match this role and phase filter.",
+    "emptyChartNote": "Recharts is installed and reserved for Phase 4+ backend-computed financial series."
+  },
+  "modulePage": {
+    "back": "Back to Overview",
+    "phaseTarget": "Target Phase",
+    "backendBoundary": "Backend App",
+    "domainEngine": "Calculation / Service Layer",
+    "dependencies": "Dependencies",
+    "authorizedRoles": "Authorized Roles",
+    "emptyTitle": "Module Blueprint — Not Yet Implemented",
+    "emptyBody": "Per the phased delivery plan, this module's API, database migrations, and UI views are deferred to its target phase. No placeholder metrics or fake predictions are displayed."
+  },
+  "settings": {
+    "title": "System & Preferences",
+    "subtitle": "Manage local interface language preview, inspect backend connectivity diagnostics, and review planned role boundaries.",
+    "languageTitle": "Interface Language",
+    "languageSubtitle": "Translation files live separately in src/i18n/locales/. Selection persists locally now and syncs to users.preferred_language in Phase 2.",
+    "diagnosticsTitle": "Live API Diagnostics",
+    "diagnosticsSubtitle": "Configured endpoint and raw JSON payload returned by the health probe.",
+    "baseUrl": "Configured Base URL",
+    "rbacTitle": "Role-Based Access Control Matrix",
+    "rbacSubtitle": "Planned server-side enforcement across all /api/v1/ endpoints.",
+    "table": {
+      "capability": "Capability",
+      "owner": "MSME Owner",
+      "lender": "Lender",
+      "admin": "Admin"
+    }
+  }
+}

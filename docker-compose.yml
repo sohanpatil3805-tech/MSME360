@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: msme360-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-msme360}
+      POSTGRES_USER: ${POSTGRES_USER:-msme360}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-only}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - msme360_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-msme360} -d ${POSTGRES_DB:-msme360}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Deferred to Phase 3 (OCR, batch ingestion, scheduled alerts & notifications):
+  # redis:
+  #   image: redis:7-alpine
+  #   ports: ["6379:6379"]
+
+volumes:
+  msme360_pgdata:
