@@ -1,0 +1,222 @@
+{
+  "app": {
+    "name": "MSME360",
+    "tagline": "Financial Intelligence & Credit Empowerment",
+    "demoBanner": "DEVELOPMENT DEMO MODE — Deterministic fictional business fixtures active (not live data)."
+  },
+  "nav": {
+    "groups": {
+      "workspace": "Workspace",
+      "intelligence": "Financial Intelligence",
+      "records": "Business Records",
+      "account": "Account"
+    },
+    "overview": "Overview",
+    "businessProfile": "Business Profile",
+    "financialHealth": "Financial Health",
+    "cashFlow": "Cash Flow",
+    "creditPassport": "Credit Passport",
+    "cashflowRescue": "Cashflow Rescue",
+    "stressRadar": "Business Stress Radar",
+    "digitalTwin": "Digital Twin",
+    "lenderInvestigation": "Lender Investigation",
+    "transactions": "Transactions",
+    "invoices": "Invoices",
+    "counterparties": "Customers & Suppliers",
+    "inventory": "Inventory",
+    "loans": "Loans & Liabilities",
+    "dataSources": "Data Sources",
+    "notifications": "Notifications",
+    "settings": "Settings",
+    "comingSoon": "Soon",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu"
+  },
+  "auth": {
+    "signInTitle": "Sign in to MSME360",
+    "signInSubtitle": "Access your business financial intelligence workspace and ledger records.",
+    "registerTitle": "Create your MSME360 account",
+    "registerSubtitle": "Register to manage your business records and prepare for credit readiness.",
+    "email": "Email address",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "phoneNumber": "Phone number (optional)",
+    "preferredLanguage": "Preferred language",
+    "accountRole": "Account type",
+    "roleOwner": "MSME Business Owner",
+    "roleLender": "Lender / Investigator",
+    "showPassword": "Show",
+    "hidePassword": "Hide",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "createAccount": "Create account",
+    "creatingAccount": "Creating account…",
+    "noAccount": "New to MSME360?",
+    "haveAccount": "Already have an account?",
+    "signOut": "Sign out",
+    "enterDemo": "Open Dev Demo Workspace",
+    "validation": {
+      "emailRequired": "Enter a valid email address.",
+      "passwordRequired": "Password is required.",
+      "passwordMin": "Password must be at least 10 characters.",
+      "passwordMismatch": "Passwords do not match.",
+      "firstNameRequired": "First name is required."
+    }
+  },
+  "business": {
+    "selectBusiness": "Select business",
+    "noBusinesses": "No business profiles yet",
+    "createFirstTitle": "Register your MSME business profile",
+    "createFirstSubtitle": "Create a business workspace to track transactions, invoices, inventory, and liabilities. Formal GSTIN or PAN registration is optional.",
+    "addBusiness": "New Business",
+    "profileTitle": "Business Profile & Governance",
+    "profileSubtitle": "Manage business identity, registration metadata, and authorized team members.",
+    "fields": {
+      "businessName": "Business name",
+      "businessCode": "Platform ID",
+      "businessType": "Business type",
+      "industry": "Industry",
+      "registrationType": "Registration type",
+      "gstin": "GSTIN (optional)",
+      "pan": "PAN (optional, masked after save)",
+      "city": "City",
+      "state": "State",
+      "pincode": "Pincode",
+      "country": "Country",
+      "address": "Address",
+      "establishmentDate": "Establishment date (optional)",
+      "turnoverRange": "Annual turnover range",
+      "employeeRange": "Employee count range",
+      "currency": "Preferred currency"
+    },
+    "saveChanges": "Save business profile",
+    "createButton": "Create business"
+  },
+  "dashboard": {
+    "title": "Business Command Centre",
+    "lastUpdated": "Last updated",
+    "refresh": "Refresh",
+    "period": {
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "180d": "Last 6 months",
+      "all": "All loaded records"
+    },
+    "dataAvailability": {
+      "ready": "Records loaded",
+      "sparse": "Partial records",
+      "empty": "No financial records yet"
+    },
+    "kpis": {
+      "revenue": "Total Revenue",
+      "expenses": "Total Expenses",
+      "netCashFlow": "Net Cash Flow",
+      "outstandingReceivables": "Outstanding Receivables",
+      "availableCash": "Available Cash",
+      "workingCapital": "Working Capital Req.",
+      "healthScore": "Financial Health Score",
+      "creditScore": "Credit Readiness Score",
+      "pendingIntelligence": "Awaiting Phase 4–6 Intelligence API",
+      "pendingCashAssumptions": "Requires opening balance & bank feed"
+    },
+    "charts": {
+      "revVsExpTitle": "Revenue vs. Expenses",
+      "revVsExpSub": "Monthly comparison from recorded business transactions",
+      "cashFlowTitle": "Cash Inflow vs. Outflow",
+      "cashFlowSub": "Grouped monthly cash movement with net cash flow",
+      "ageingTitle": "Receivables Ageing",
+      "ageingSub": "Customer invoice balances bucketed by due date",
+      "exposureTitle": "Customer Exposure",
+      "exposureSub": "Outstanding receivable balance by customer (click bar to inspect)",
+      "invoiceStatusTitle": "Invoice Payment Status",
+      "invoiceStatusSub": "Mutually exclusive customer & supplier invoice status distribution",
+      "cashBalanceTitle": "Cash Balance Trend",
+      "cashBalanceSub": "Historical balance trend (requires verified opening balance)",
+      "healthBreakdownTitle": "Financial Health Breakdown",
+      "healthBreakdownSub": "Reserved for Phase 4 domain health scoring dimensions",
+      "forecastScenarioTitle": "Forecast & Scenario Comparison",
+      "forecastScenarioSub": "Reserved for Phase 4–7 forecasting and Digital Twin scenarios"
+    },
+    "panels": {
+      "cashSummary": "Cash-Flow Summary",
+      "recentActivity": "Recent Financial Activity",
+      "alertsActions": "Alerts & Recommended Actions",
+      "healthCreditPreview": "Health & Credit-Readiness Preview"
+    }
+  },
+  "records": {
+    "transactions": {
+      "title": "Transactions",
+      "subtitle": "Business-scoped ledger entries with decimal precision and duplicate protection.",
+      "add": "Add transaction"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "subtitle": "Manage customer receivables, supplier payables, and partial payment history.",
+      "add": "Create invoice",
+      "recordPayment": "Record payment"
+    },
+    "counterparties": {
+      "title": "Customers & Suppliers",
+      "subtitle": "Manage business counterparties and inspect linked invoices.",
+      "customersTab": "Customers",
+      "suppliersTab": "Suppliers"
+    },
+    "inventory": {
+      "title": "Inventory",
+      "subtitle": "Track SKUs, stock quantities, reorder thresholds, and stock movement history.",
+      "addItem": "Add inventory item",
+      "recordMovement": "Record movement"
+    },
+    "loans": {
+      "title": "Loans & Liabilities",
+      "subtitle": "Track term loans, working capital lines, EMIs, and repayment schedules.",
+      "add": "Add loan record"
+    },
+    "dataSources": {
+      "title": "Data Sources",
+      "subtitle": "Registered financial document metadata. Binary file upload & OCR arrive in Phase 4.",
+      "add": "Register source metadata"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Account, membership, and financial alert feed with channel preferences.",
+    "unread": "unread",
+    "markRead": "Mark as read",
+    "allRead": "All caught up",
+    "empty": "No notifications yet.",
+    "viewAll": "View all notifications",
+    "preferencesTitle": "Notification Preferences"
+  },
+  "settings": {
+    "title": "Account & System Settings",
+    "subtitle": "Update your profile, language preference, and inspect API connectivity.",
+    "profileTitle": "User Profile",
+    "languageTitle": "Interface Language",
+    "saveProfile": "Save profile",
+    "apiStatusTitle": "Backend API Status"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "create": "Create",
+    "retry": "Retry",
+    "loading": "Loading…",
+    "search": "Search",
+    "filter": "Filter",
+    "all": "All",
+    "noData": "No records found",
+    "actions": "Actions",
+    "status": "Status",
+    "viewDetails": "Details",
+    "close": "Close",
+    "pendingPhase": "Pending Backend Phase 4+",
+    "selectBusinessFirst": "Select or create a business profile first to view these records."
+  }
+}

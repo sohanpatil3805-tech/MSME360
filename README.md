@@ -2,8 +2,8 @@
 
 **MSME360** is a modular, production-minded FinTech platform for MSME financial intelligence, working-capital diagnostics, explainable credit readiness, business simulation, and lender investigation.
 
-> **Current status: Phase 2 — Database Architecture & Backend Core complete.**
-> Neon PostgreSQL configuration (pooled + direct migrations + SSL), modular Django apps (`accounts`, `businesses`, `memberships`, `financial_data`, `invoices`, `notifications`, `audit`), JWT authentication, business-level isolation, explicit consent grants, OpenAPI docs (`/api/v1/docs/`), and the Phase 1 React + Vite + TypeScript frontend foundation are implemented. Financial scoring, forecasting, OCR, and Digital Twin engines remain deferred to Phases 3–8.
+> **Current status: Phase 3 — Frontend Foundation, Website & Financial Intelligence Dashboard complete.**
+> Authenticated responsive website (`AppShell`, deep-slate collapsible sidebar, Business Command Centre dashboard, 8 reusable Recharts chart components, financial records workspace, notifications & preferences, EN/MR/HI i18next localization, and dev-only demo mode) integrated with the Phase 2 Django REST API (`/api/v1/`).
 
 ---
 
@@ -16,6 +16,10 @@
 | [API_DESIGN.md](./API_DESIGN.md) | `/api/v1/` versioning, response/error envelopes, JWT auth, Phase 2 implemented endpoint catalog |
 | [BACKEND_SETUP.md](./BACKEND_SETUP.md) | Neon connection setup, migrations, dev server, OpenAPI docs, and test execution commands |
 | [ENVIRONMENT_VARIABLES.md](./ENVIRONMENT_VARIABLES.md) | Complete reference for `backend/.env` and `frontend/.env` variables |
+| [FRONTEND_ARCHITECTURE.md](./FRONTEND_ARCHITECTURE.md) | React + Vite + TanStack Query + i18next architecture, auth lifecycle, and demo mode boundaries |
+| [FRONTEND_SETUP.md](./FRONTEND_SETUP.md) | Frontend local installation, lint/typecheck/test/build, and end-to-end verification |
+| [DASHBOARD_DESIGN.md](./DASHBOARD_DESIGN.md) | Business Command Centre layout, KPI states, and 8 Recharts visualization specifications |
+| [API_INTEGRATION.md](./API_INTEGRATION.md) | Integrated `/api/v1/` endpoints, caching/invalidation, and missing Phase 4–5 backend endpoints |
 | [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) | 8 gated phases covering all 20 modules, dependency graph, and risk register |
 
 ---

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { fetchBackendHealth, type HealthProbeResult } from '../api/health';
 import { NormalizedApiError } from '../api/types';
 
@@ -9,41 +10,42 @@ export type HealthState =
   | { status: 'error'; result: null; error: NormalizedApiError };
 
 export function useHealthCheck() {
-  const [state, setState] = useState<HealthState>({
-    status: 'checking',
-    result: null,
-    error: null,
+  const query = useQuery({
+    queryKey: ['system', 'health'],
+    queryFn: () => fetchBackendHealth(),
+    retry: false,
   });
 
-  const check = useCallback(async () => {
-    setState((prev) => ({
-      status: 'checking',
-      result: prev.result,
-      error: null,
-    }));
-
-    try {
-      const probe = await fetchBackendHealth();
-      setState({
-        status: probe.envelope.data.status === 'ok' ? 'ok' : 'degraded',
-        result: probe,
-        error: null,
-      });
-    } catch (err) {
+  const state = useMemo<HealthState>(() => {
+    if (query.isFetching && !query.data && !query.error) {
+      return { status: 'checking', result: null, error: null };
+    }
+    if (query.error) {
       const normalized =
-        err instanceof NormalizedApiError
-          ? err
+        query.error instanceof NormalizedApiError
+          ? query.error
           : new NormalizedApiError({
-              message: err instanceof Error ? err.message : 'Unable to check backend health.',
+              message:
+                query.error instanceof Error
+                  ? query.error.message
+                  : 'Unable to check backend health.',
               code: 'UNKNOWN_ERROR',
             });
-      setState({ status: 'error', result: null, error: normalized });
+      return { status: 'error', result: null, error: normalized };
     }
-  }, []);
+    if (query.data) {
+      return {
+        status: query.data.envelope.data.status === 'ok' ? 'ok' : 'degraded',
+        result: query.data,
+        error: null,
+      };
+    }
+    return { status: 'checking', result: null, error: null };
+  }, [query.data, query.error, query.isFetching]);
 
-  useEffect(() => {
-    void check();
-  }, [check]);
+  const recheck = useCallback(async () => {
+    await query.refetch();
+  }, [query]);
 
-  return { state, recheck: check };
+  return { state, recheck };
 }

@@ -1,0 +1,251 @@
+import type { AgeingBucketPoint } from '../../components/charts/ReceivablesAgeingChart';
+import type { CashInflowOutflowPoint } from '../../components/charts/CashInflowOutflowChart';
+import type { CustomerExposurePoint } from '../../components/charts/CustomerExposureChart';
+import type { InvoiceStatusBucket } from '../../components/charts/InvoicePaymentStatusChart';
+import type { RevenueExpensePoint } from '../../components/charts/RevenueVsExpensesChart';
+import type { ReportingPeriod } from '../../components/ui/DateRangeSelector';
+import type { Customer, FinancialTransaction, Invoice } from '../../types/api';
+import { parseDecimalDisplay } from '../../utils/currency';
+
+function getPeriodCutoffDate(period: ReportingPeriod, referenceDate: Date): string | null {
+  if (period === 'all') return null;
+  const days = period === '30d' ? 30 : period === '90d' ? 90 : 180;
+  const cutoff = new Date(referenceDate);
+  cutoff.setDate(cutoff.getDate() - days);
+  return cutoff.toISOString().slice(0, 10);
+}
+
+export function filterTransactionsByPeriod(
+  transactions: FinancialTransaction[],
+  period: ReportingPeriod,
+  referenceDate = new Date(),
+): FinancialTransaction[] {
+  const cutoff = getPeriodCutoffDate(period, referenceDate);
+  if (!cutoff) return transactions;
+  return transactions.filter((tx) => tx.transaction_date >= cutoff);
+}
+
+export function buildLedgerMetrics(transactions: FinancialTransaction[]) {
+  let totalInflow = 0;
+  let totalOutflow = 0;
+  let totalRevenue = 0;
+  let totalExpenses = 0;
+
+  for (const tx of transactions) {
+    const amt = parseDecimalDisplay(tx.amount);
+    if (tx.direction === 'CREDIT') {
+      totalInflow += amt;
+      if (tx.transaction_type !== 'LOAN_DISBURSEMENT' && tx.transaction_type !== 'OWNER_CONTRIBUTION' && tx.transaction_type !== 'BANK_TRANSFER') {
+        totalRevenue += amt;
+      }
+    } else {
+      totalOutflow += amt;
+      if (tx.transaction_type !== 'OWNER_DRAW' && tx.transaction_type !== 'BANK_TRANSFER') {
+        totalExpenses += amt;
+      }
+    }
+  }
+
+  return {
+    totalRevenue,
+    totalExpenses,
+    totalInflow,
+    totalOutflow,
+    netCashFlow: totalInflow - totalOutflow,
+  };
+}
+
+export function buildMonthlyTransactionSeries(
+  transactions: FinancialTransaction[],
+): {
+  revenueVsExpenses: RevenueExpensePoint[];
+  cashFlow: CashInflowOutflowPoint[];
+} {
+  const map = new Map<
+    string,
+    { revenue: number; expenses: number; inflow: number; outflow: number }
+  >();
+
+  for (const tx of transactions) {
+    const monthKey = tx.transaction_date.slice(0, 7); // YYYY-MM
+    const entry = map.get(monthKey) ?? { revenue: 0, expenses: 0, inflow: 0, outflow: 0 };
+    const amt = parseDecimalDisplay(tx.amount);
+
+    if (tx.direction === 'CREDIT') {
+      entry.inflow += amt;
+      if (
+        tx.transaction_type !== 'LOAN_DISBURSEMENT' &&
+        tx.transaction_type !== 'OWNER_CONTRIBUTION' &&
+        tx.transaction_type !== 'BANK_TRANSFER'
+      ) {
+        entry.revenue += amt;
+      }
+    } else {
+      entry.outflow += amt;
+      if (tx.transaction_type !== 'OWNER_DRAW' && tx.transaction_type !== 'BANK_TRANSFER') {
+        entry.expenses += amt;
+      }
+    }
+    map.set(monthKey, entry);
+  }
+
+  const sortedMonths = Array.from(map.keys()).sort();
+  return {
+    revenueVsExpenses: sortedMonths.map((period) => ({
+      period,
+      revenue: Number(map.get(period)!.revenue.toFixed(2)),
+      expenses: Number(map.get(period)!.expenses.toFixed(2)),
+    })),
+    cashFlow: sortedMonths.map((period) => {
+      const row = map.get(period)!;
+      return {
+        period,
+        inflow: Number(row.inflow.toFixed(2)),
+        outflow: Number(row.outflow.toFixed(2)),
+        netCashFlow: Number((row.inflow - row.outflow).toFixed(2)),
+      };
+    }),
+  };
+}
+
+export function buildReceivablesSummary(
+  invoices: Invoice[],
+  customers: Customer[],
+  assessmentDateIso = new Date().toISOString().slice(0, 10),
+) {
+  const customerMap = new Map(customers.map((c) => [c.id, c.name]));
+  const openReceivables = invoices.filter(
+    (inv) =>
+      inv.invoice_type === 'CUSTOMER_INVOICE' &&
+      inv.payment_status !== 'PAID' &&
+      inv.payment_status !== 'CANCELLED' &&
+      parseDecimalDisplay(inv.outstanding_amount) > 0,
+  );
+
+  const outstandingTotal = openReceivables.reduce(
+    (sum, inv) => sum + parseDecimalDisplay(inv.outstanding_amount),
+    0,
+  );
+
+  const buckets: Record<string, AgeingBucketPoint> = {
+    not_due: { bucket: 'Not yet due', amount: 0, count: 0, tone: 'ok' },
+    d1_30: { bucket: '1–30 days', amount: 0, count: 0, tone: 'brand' },
+    d31_60: { bucket: '31–60 days', amount: 0, count: 0, tone: 'warn' },
+    d61_90: { bucket: '61–90 days', amount: 0, count: 0, tone: 'warn' },
+    d90_plus: { bucket: '90+ days', amount: 0, count: 0, tone: 'danger' },
+  };
+
+  const exposureMap = new Map<
+    string,
+    { customerId: string; customerName: string; outstandingReceivables: number; totalBilled: number }
+  >();
+
+  const assessmentMs = new Date(`${assessmentDateIso}T00:00:00Z`).getTime();
+
+  for (const inv of invoices) {
+    if (inv.invoice_type !== 'CUSTOMER_INVOICE' || inv.payment_status === 'CANCELLED') continue;
+    const custId = inv.customer || 'unassigned';
+    const custName = inv.customer ? customerMap.get(inv.customer) || 'Customer' : 'Unassigned';
+    const current = exposureMap.get(custId) ?? {
+      customerId: custId,
+      customerName: custName,
+      outstandingReceivables: 0,
+      totalBilled: 0,
+    };
+    current.totalBilled += parseDecimalDisplay(inv.total_amount);
+    current.outstandingReceivables += parseDecimalDisplay(inv.outstanding_amount);
+    exposureMap.set(custId, current);
+  }
+
+  for (const inv of openReceivables) {
+    const dueMs = new Date(`${inv.due_date}T00:00:00Z`).getTime();
+    const diffDays = Math.floor((assessmentMs - dueMs) / 86_400_000);
+    const outstanding = parseDecimalDisplay(inv.outstanding_amount);
+
+    const key =
+      diffDays <= 0
+        ? 'not_due'
+        : diffDays <= 30
+          ? 'd1_30'
+          : diffDays <= 60
+            ? 'd31_60'
+            : diffDays <= 90
+              ? 'd61_90'
+              : 'd90_plus';
+    buckets[key].amount += outstanding;
+    buckets[key].count += 1;
+  }
+
+  const ageingSeries: AgeingBucketPoint[] = Object.values(buckets).map((b) => ({
+    ...b,
+    amount: Number(b.amount.toFixed(2)),
+  }));
+
+  const exposureSeries: CustomerExposurePoint[] = Array.from(exposureMap.values())
+    .filter((c) => c.outstandingReceivables > 0)
+    .sort((a, b) => b.outstandingReceivables - a.outstandingReceivables)
+    .slice(0, 8)
+    .map((c) => ({
+      ...c,
+      outstandingReceivables: Number(c.outstandingReceivables.toFixed(2)),
+      totalBilled: Number(c.totalBilled.toFixed(2)),
+    }));
+
+  return {
+    outstandingTotal,
+    openReceivablesCount: openReceivables.length,
+    ageingSeries,
+    exposureSeries,
+  };
+}
+
+export function buildInvoiceStatusDistribution(
+  invoices: Invoice[],
+  assessmentDateIso = new Date().toISOString().slice(0, 10),
+): InvoiceStatusBucket[] {
+  const buckets = {
+    PAID: { status: 'PAID', label: 'Paid', count: 0, amount: 0, color: '#15803d' },
+    PARTIALLY_PAID: {
+      status: 'PARTIALLY_PAID',
+      label: 'Partially Paid',
+      count: 0,
+      amount: 0,
+      color: '#b45309',
+    },
+    OVERDUE: { status: 'OVERDUE', label: 'Overdue', count: 0, amount: 0, color: '#b91c1c' },
+    UNPAID_CURRENT: {
+      status: 'UNPAID_CURRENT',
+      label: 'Unpaid (Not Due)',
+      count: 0,
+      amount: 0,
+      color: '#0f5f73',
+    },
+  };
+
+  for (const inv of invoices) {
+    if (inv.payment_status === 'CANCELLED') continue;
+    const total = parseDecimalDisplay(inv.total_amount);
+
+    if (inv.payment_status === 'PAID') {
+      buckets.PAID.count += 1;
+      buckets.PAID.amount += total;
+    } else if (inv.payment_status === 'PARTIALLY_PAID') {
+      buckets.PARTIALLY_PAID.count += 1;
+      buckets.PARTIALLY_PAID.amount += total;
+    } else if (
+      inv.payment_status === 'OVERDUE' ||
+      (inv.payment_status === 'UNPAID' && inv.due_date < assessmentDateIso)
+    ) {
+      buckets.OVERDUE.count += 1;
+      buckets.OVERDUE.amount += total;
+    } else {
+      buckets.UNPAID_CURRENT.count += 1;
+      buckets.UNPAID_CURRENT.amount += total;
+    }
+  }
+
+  return Object.values(buckets).map((b) => ({
+    ...b,
+    amount: Number(b.amount.toFixed(2)),
+  }));
+}

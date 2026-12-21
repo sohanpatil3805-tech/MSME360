@@ -1,0 +1,51 @@
+# MSME360 — Frontend API Integration & Phase 4–5 Backend Gap List
+
+> **Phase 3 deliverable** · Envelope contract: `{ success: true|false, data|error, meta }`
+
+---
+
+## 1. Integrated Phase 1 & Phase 2 Endpoints
+
+| Domain | Endpoints Integrated in Frontend (`src/api/`) | TanStack Query Key Pattern |
+| --- | --- | --- |
+| Health | `GET /api/v1/health/` | `['system', 'health']` |
+| Auth & Profile | `POST /auth/register/`, `POST /auth/login/`, `POST /auth/token/refresh/`, `POST /auth/logout/`, `GET, PATCH /auth/me/` | `AuthProvider` state |
+| Businesses & Members | `GET, POST /businesses/`, `GET, PATCH /businesses/{id}/`, `GET, POST /businesses/{id}/members/` | `['businesses', userId, mode]`, `['business', id, 'members']` |
+| Transactions | `GET, POST /businesses/{id}/transactions/`, `PATCH /businesses/{id}/transactions/{txId}/` | `['business', id, 'transactions', filters, mode]` |
+| Invoices & Payments | `GET, POST /businesses/{id}/invoices/`, `PATCH /businesses/{id}/invoices/{invId}/`, `POST /businesses/{id}/invoices/{invId}/payments/` | `['business', id, 'invoices', filters, mode]` |
+| Customers & Suppliers | `GET, POST /businesses/{id}/customers/`, `GET, PATCH /.../customers/{cid}/`, `GET, POST /.../suppliers/`, `GET, PATCH /.../suppliers/{sid}/` | `['business', id, 'customers'|'suppliers', mode]` |
+| Inventory | `GET, POST /businesses/{id}/inventory/`, `GET, POST /businesses/{id}/inventory/{itemId}/movements/` | `['business', id, 'inventory', ...]` |
+| Loans | `GET, POST /businesses/{id}/loans/`, `PATCH /businesses/{id}/loans/{loanId}/` | `['business', id, 'loans', page, mode]` |
+| Data Sources | `GET, POST /businesses/{id}/data-sources/` | `['business', id, 'data-sources', page, mode]` |
+| Notifications | `GET /notifications/`, `PATCH /notifications/{id}/read/`, `GET, PATCH /notifications/preferences/` | `['notifications', ...]` |
+
+---
+
+## 2. Error Normalization & Cancellation
+
+- `src/api/client.ts` normalizes all `ApiErrorEnvelope` payloads into `NormalizedApiError` (`code`, `status`, `requestId`, `details`).
+- `AbortSignal` from TanStack Query (`queryFn: ({ signal }) => ...`) is passed to Axios for automatic cancellation on navigation or business switch.
+- On `401`, `apiClient` executes a single shared `POST /auth/token/refresh/` call and retries the failed request once before triggering session expiry logout.
+
+---
+
+## 3. Missing Backend Endpoints Needed for Phases 4 & 5
+
+The following backend capabilities do **not** exist in Phase 2 and are required before removing Phase 3's client-side ledger-page grouping or activating intelligence modules:
+
+### Phase 4 — Financial Ingestion, Aggregates & Core Intelligence
+1. **Multipart File Upload & Ingestion Job**: `POST /api/v1/businesses/{id}/data-sources/upload/` (`multipart/form-data`, S3/object storage, CSV/XLSX parser, async job status polling).
+2. **Server-Side Dashboard & Cash-Flow Summary**: `GET /api/v1/businesses/{id}/analytics/summary/?period=30d|90d|180d` (authoritative `Decimal` totals for revenue, expenses, inflows, outflows, net cash flow across the *entire* ledger — removing the 100-row loaded-window constraint).
+3. **Bank Opening Balance & Cash Balance Series**: `GET /api/v1/businesses/{id}/analytics/cash-balance-trend/` (verifiable opening balance + daily/monthly closing balance series without assuming `0`).
+4. **Receivables Ageing & Customer Exposure Aggregate**: `GET /api/v1/businesses/{id}/analytics/receivables-ageing/` and `/customer-exposure/`.
+5. **Financial Health Assessment**: `POST /api/v1/businesses/{id}/health-assessments/compute/` and `GET .../health-assessments/latest/` (returns overall score, `data_completeness_score`, and sub-scores for `FinancialHealthBreakdownChart`).
+6. **Working Capital Estimation**: `GET /api/v1/businesses/{id}/working-capital/latest/` (DSO, DPO, DIO, CCC, trapped capital, working capital requirement).
+7. **Cash Flow Forecasting**: `POST, GET /api/v1/businesses/{id}/cash-flow/forecasts/` (historical + 30/60/90/180-day forecast + uncertainty range for `ForecastScenarioChart`).
+
+### Phase 5 — Operational Risk, Stress & OCR/Reconciliation
+8. **Invoice OCR & Reconciliation**: `POST /businesses/{id}/invoices/{invId}/extract/` and `/reconciliation/runs/`.
+9. **Business Stress Radar**: `GET /api/v1/businesses/{id}/stress-radar/signals/` and `POST .../acknowledge/`.
+10. **Customer & Supplier Risk + Inventory Intelligence**: `GET /api/v1/businesses/{id}/counterparty-risk/` and `/inventory/insights/`.
+11. **Automated Alert Generation**: Backend triggers generating `OVERDUE_INVOICE`, `CASHFLOW_RISK`, and `CREDIT_READINESS` notifications on real data events.
+
+*(Phases 6–8 subsequently add `/credit-passports/`, `/rescue-plans/`, `/digital-twin/`, `/simulations/`, and `/lender/cases/`.)*

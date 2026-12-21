@@ -1,0 +1,222 @@
+{
+  "app": {
+    "name": "MSME360",
+    "tagline": "वित्तीय बुद्धिमत्ता और क्रेडिट सशक्तिकरण",
+    "demoBanner": "डेवलपमेंट डेमो मोड — काल्पनिक व्यवसाय डेटा सक्रिय है (वास्तविक डेटा नहीं)।"
+  },
+  "nav": {
+    "groups": {
+      "workspace": "कार्यक्षेत्र",
+      "intelligence": "वित्तीय बुद्धिमत्ता",
+      "records": "व्यवसाय रिकॉर्ड",
+      "account": "खाता"
+    },
+    "overview": "अवलोकन",
+    "businessProfile": "व्यवसाय प्रोफ़ाइल",
+    "financialHealth": "वित्तीय स्वास्थ्य",
+    "cashFlow": "नकदी प्रवाह",
+    "creditPassport": "क्रेडिट पासपोर्ट",
+    "cashflowRescue": "कैशफ़्लो रेस्क्यू",
+    "stressRadar": "व्यवसाय तनाव रडार",
+    "digitalTwin": "डिजिटल ट्विन",
+    "lenderInvestigation": "ऋणदाता जांच",
+    "transactions": "लेन-देन",
+    "invoices": "चालान (Invoices)",
+    "counterparties": "ग्राहक और आपूर्तिकर्ता",
+    "inventory": "इन्वेंटरी",
+    "loans": "ऋण और देनदारियां",
+    "dataSources": "डेटा स्रोत",
+    "notifications": "सूचनाएं",
+    "settings": "सेटिंग्स",
+    "comingSoon": "जल्द",
+    "collapseSidebar": "साइडबार छोटा करें",
+    "expandSidebar": "साइडबार बड़ा करें",
+    "openMenu": "मेनू खोलें",
+    "closeMenu": "मेनू बंद करें"
+  },
+  "auth": {
+    "signInTitle": "MSME360 में साइन इन करें",
+    "signInSubtitle": "अपने व्यवसाय की वित्तीय बुद्धिमत्ता और रिकॉर्ड देखने के लिए लॉगिन करें।",
+    "registerTitle": "MSME360 खाता बनाएं",
+    "registerSubtitle": "व्यवसाय रिकॉर्ड प्रबंधित करने और क्रेडिट तैयारी के लिए पंजीकरण करें।",
+    "email": "ईमेल पता",
+    "password": "पासवर्ड",
+    "confirmPassword": "पासवर्ड की पुष्टि करें",
+    "firstName": "पहला नाम",
+    "lastName": "अंतिम नाम",
+    "phoneNumber": "फ़ोन नंबर (वैकल्पिक)",
+    "preferredLanguage": "पसंदीदा भाषा",
+    "accountRole": "खाते का प्रकार",
+    "roleOwner": "MSME व्यवसाय स्वामी",
+    "roleLender": "ऋणदाता / जांचकर्ता",
+    "showPassword": "दिखाएं",
+    "hidePassword": "छिपाएं",
+    "signIn": "साइन इन करें",
+    "signingIn": "साइन इन हो रहा है…",
+    "createAccount": "खाता बनाएं",
+    "creatingAccount": "खाता बन रहा है…",
+    "noAccount": "MSME360 पर नए हैं?",
+    "haveAccount": "पहले से खाता है?",
+    "signOut": "साइन आउट",
+    "enterDemo": "डेमो कार्यक्षेत्र खोलें",
+    "validation": {
+      "emailRequired": "मान्य ईमेल पता दर्ज करें।",
+      "passwordRequired": "पासवर्ड आवश्यक है।",
+      "passwordMin": "पासवर्ड कम से कम 10 अक्षरों का होना चाहिए।",
+      "passwordMismatch": "पासवर्ड मेल नहीं खाते।",
+      "firstNameRequired": "पहला नाम आवश्यक है।"
+    }
+  },
+  "business": {
+    "selectBusiness": "व्यवसाय चुनें",
+    "noBusinesses": "अभी कोई व्यवसाय प्रोफ़ाइल नहीं",
+    "createFirstTitle": "अपना MSME व्यवसाय पंजीकृत करें",
+    "createFirstSubtitle": "लेन-देन, चालान, इन्वेंटरी और ऋण ट्रैक करने के लिए व्यवसाय प्रोफ़ाइल बनाएं। GSTIN या PAN वैकल्पिक है।",
+    "addBusiness": "नया व्यवसाय",
+    "profileTitle": "व्यवसाय प्रोफ़ाइल और शासन",
+    "profileSubtitle": "व्यवसाय पहचान, पंजीकरण विवरण और अधिकृत सदस्य प्रबंधित करें।",
+    "fields": {
+      "businessName": "व्यवसाय का नाम",
+      "businessCode": "प्लेटफ़ॉर्म आईडी",
+      "businessType": "व्यवसाय का प्रकार",
+      "industry": "उद्योग",
+      "registrationType": "पंजीकरण प्रकार",
+      "gstin": "GSTIN (वैकल्पिक)",
+      "pan": "PAN (वैकल्पिक, सहेजने के बाद मास्क किया जाएगा)",
+      "city": "शहर",
+      "state": "राज्य",
+      "pincode": "पिनकोड",
+      "country": "देश",
+      "address": "पता",
+      "establishmentDate": "स्थापना तिथि (वैकल्पिक)",
+      "turnoverRange": "वार्षिक टर्नओवर सीमा",
+      "employeeRange": "कर्मचारी संख्या सीमा",
+      "currency": "पसंदीदा मुद्रा"
+    },
+    "saveChanges": "प्रोफ़ाइल सहेजें",
+    "createButton": "व्यवसाय बनाएं"
+  },
+  "dashboard": {
+    "title": "बिजनेस कमांड सेंटर",
+    "lastUpdated": "अंतिम अपडेट",
+    "refresh": "रीफ़्रेश",
+    "period": {
+      "30d": "पिछले 30 दिन",
+      "90d": "पिछले 90 दिन",
+      "180d": "पिछले 6 महीने",
+      "all": "सभी लोड रिकॉर्ड"
+    },
+    "dataAvailability": {
+      "ready": "रिकॉर्ड लोड किए गए",
+      "sparse": "आंशिक रिकॉर्ड",
+      "empty": "अभी कोई वित्तीय रिकॉर्ड नहीं"
+    },
+    "kpis": {
+      "revenue": "कुल राजस्व",
+      "expenses": "कुल व्यय",
+      "netCashFlow": "शुद्ध नकदी प्रवाह",
+      "outstandingReceivables": "बकाया प्राप्य राशि",
+      "availableCash": "उपलब्ध नकदी",
+      "workingCapital": "कार्यशील पूंजी आवश्यकता",
+      "healthScore": "वित्तीय स्वास्थ्य स्कोर",
+      "creditScore": "क्रेडिट तत्परता स्कोर",
+      "pendingIntelligence": "चरण 4–6 API की प्रतीक्षा",
+      "pendingCashAssumptions": "प्रारंभिक शेष आवश्यक"
+    },
+    "charts": {
+      "revVsExpTitle": "राजस्व बनाम व्यय",
+      "revVsExpSub": "दर्ज किए गए लेन-देन से मासिक तुलना",
+      "cashFlowTitle": "नकदी आवक बनाम जावक",
+      "cashFlowSub": "मासिक नकदी प्रवाह और शुद्ध अंतर",
+      "ageingTitle": "प्राप्य आयु विश्लेषण (Ageing)",
+      "ageingSub": "देय तिथि के अनुसार ग्राहक चालान बकाया",
+      "exposureTitle": "ग्राहक जोखिम (Exposure)",
+      "exposureSub": "ग्राहक के अनुसार बकाया प्राप्य राशि",
+      "invoiceStatusTitle": "चालान भुगतान स्थिति",
+      "invoiceStatusSub": "ग्राहक और आपूर्तिकर्ता चालानों की स्थिति",
+      "cashBalanceTitle": "नकदी शेष प्रवृत्ति",
+      "cashBalanceSub": "सत्यापित प्रारंभिक शेष आवश्यक",
+      "healthBreakdownTitle": "वित्तीय स्वास्थ्य विवरण",
+      "healthBreakdownSub": "चरण 4 में सक्रिय होगा",
+      "forecastScenarioTitle": "पूर्वानुमान और परिदृश्य तुलना",
+      "forecastScenarioSub": "चरण 4–7 में सक्रिय होगा"
+    },
+    "panels": {
+      "cashSummary": "नकदी प्रवाह सारांश",
+      "recentActivity": "हाल की वित्तीय गतिविधि",
+      "alertsActions": "अलर्ट और अनुशंसित कार्रवाई",
+      "healthCreditPreview": "स्वास्थ्य और क्रेडिट तत्परता पूर्वावलोकन"
+    }
+  },
+  "records": {
+    "transactions": {
+      "title": "लेन-देन",
+      "subtitle": "दशमलव सटीकता और डुप्लिकेट सुरक्षा के साथ व्यवसाय खाता बही।",
+      "add": "लेन-देन जोड़ें"
+    },
+    "invoices": {
+      "title": "चालान (Invoices)",
+      "subtitle": "ग्राहक, आपूर्तिकर्ता चालान और आंशिक भुगतान इतिहास प्रबंधित करें।",
+      "add": "चालान बनाएं",
+      "recordPayment": "भुगतान दर्ज करें"
+    },
+    "counterparties": {
+      "title": "ग्राहक और आपूर्तिकर्ता",
+      "subtitle": "व्यवसाय के ग्राहक और आपूर्तिकर्ता विवरण प्रबंधित करें।",
+      "customersTab": "ग्राहक",
+      "suppliersTab": "आपूर्तिकर्ता"
+    },
+    "inventory": {
+      "title": "इन्वेंटरी",
+      "subtitle": "SKU, स्टॉक मात्रा और मूवमेंट इतिहास ट्रैक करें।",
+      "addItem": "आइटम जोड़ें",
+      "recordMovement": "मूवमेंट दर्ज करें"
+    },
+    "loans": {
+      "title": "ऋण और देनदारियां",
+      "subtitle": "टर्म लोन, कार्यशील पूंजी और EMI विवरण ट्रैक करें।",
+      "add": "ऋण रिकॉर्ड जोड़ें"
+    },
+    "dataSources": {
+      "title": "डेटा स्रोत",
+      "subtitle": "पंजीकृत दस्तावेज़ मेटाडेटा। फ़ाइल अपलोड और OCR चरण 4 में आएंगे।",
+      "add": "स्रोत मेटाडेटा पंजीकृत करें"
+    }
+  },
+  "notifications": {
+    "title": "सूचनाएं",
+    "subtitle": "खाता, सदस्यता और वित्तीय अलर्ट फ़ीड।",
+    "unread": "अपठित",
+    "markRead": "पठित चिह्नित करें",
+    "allRead": "सभी पठित हैं",
+    "empty": "अभी कोई सूचना नहीं है।",
+    "viewAll": "सभी सूचनाएं देखें",
+    "preferencesTitle": "सूचना प्राथमिकताएं"
+  },
+  "settings": {
+    "title": "खाता और सिस्टम सेटिंग्स",
+    "subtitle": "अपनी प्रोफ़ाइल, भाषा प्राथमिकता और API स्थिति प्रबंधित करें।",
+    "profileTitle": "उपयोगकर्ता प्रोफ़ाइल",
+    "languageTitle": "इंटरफ़ेस भाषा",
+    "saveProfile": "प्रोफ़ाइल सहेजें",
+    "apiStatusTitle": "बैकएंड API स्थिति"
+  },
+  "common": {
+    "save": "सहेजें",
+    "cancel": "रद्द करें",
+    "edit": "संपादित करें",
+    "create": "बनाएं",
+    "retry": "पुनः प्रयास करें",
+    "loading": "लोड हो रहा है…",
+    "search": "खोजें",
+    "filter": "फ़िल्टर",
+    "all": "सभी",
+    "noData": "कोई रिकॉर्ड नहीं मिला",
+    "actions": "कार्रवाई",
+    "status": "स्थिति",
+    "viewDetails": "विवरण",
+    "close": "बंद करें",
+    "pendingPhase": "चरण 4+ में उपलब्ध",
+    "selectBusinessFirst": "यह देखने के लिए कृपया पहले कोई व्यवसाय चुनें या बनाएं।"
+  }
+}

@@ -4,20 +4,30 @@
   --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-canvas: #f6f8fa;
+  --color-canvas: #f5f7fa;
   --color-surface: #ffffff;
-  --color-subtle: #f0f3f6;
-  --color-border: #dfe4ea;
+  --color-subtle: #edf1f5;
+  --color-border: #dde3ea;
   --color-ink: #0f172a;
   --color-ink-muted: #475569;
   --color-ink-subtle: #64748b;
 
-  --color-brand: #0f4c5c;
-  --color-brand-hover: #0b3a47;
-  --color-brand-soft: #e6f0f3;
+  /* Deep slate / navy sidebar palette */
+  --color-sidebar: #0b1628;
+  --color-sidebar-surface: #122139;
+  --color-sidebar-border: #1e3252;
+  --color-sidebar-ink: #e2e8f0;
+  --color-sidebar-muted: #94a3b8;
 
-  --color-ok: #0d7c66;
-  --color-ok-soft: #e6f5f1;
+  /* Restrained FinTech teal-blue accent */
+  --color-brand: #0f5f73;
+  --color-brand-hover: #0a4959;
+  --color-brand-soft: #e6f2f5;
+
+  --color-ok: #0f766e;
+  --color-ok-soft: #e6f4f1;
+  --color-positive: #15803d;
+  --color-positive-soft: #dcfce7;
   --color-warn: #b45309;
   --color-warn-soft: #fef3c7;
   --color-danger: #b91c1c;
@@ -30,5 +40,7 @@
   #root {
     min-height: 100%;
     font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
   }
 }

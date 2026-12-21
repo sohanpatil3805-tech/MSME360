@@ -1,0 +1,222 @@
+{
+  "app": {
+    "name": "MSME360",
+    "tagline": "आर्थिक बुद्धिमत्ता आणि पत सक्षमीकरण",
+    "demoBanner": "डेव्हलपमेंट डेमो मोड — काल्पनिक व्यवसाय डेटा सक्रिय आहे (खरा डेटा नाही)."
+  },
+  "nav": {
+    "groups": {
+      "workspace": "कार्यक्षेत्र",
+      "intelligence": "आर्थिक बुद्धिमत्ता",
+      "records": "व्यवसाय नोंदी",
+      "account": "खाते"
+    },
+    "overview": "आढावा",
+    "businessProfile": "व्यवसाय प्रोफाइल",
+    "financialHealth": "आर्थिक आरोग्य",
+    "cashFlow": "रोख प्रवाह",
+    "creditPassport": "क्रेडिट पासपोर्ट",
+    "cashflowRescue": "कॅशफ्लो रेस्क्यू",
+    "stressRadar": "व्यवसाय ताण रडार",
+    "digitalTwin": "डिजिटल ट्विन",
+    "lenderInvestigation": "कर्जदाता तपासणी",
+    "transactions": "व्यवहार",
+    "invoices": "पावत्या (Invoices)",
+    "counterparties": "ग्राहक व पुरवठादार",
+    "inventory": "साठा (Inventory)",
+    "loans": "कर्जे व दायित्वे",
+    "dataSources": "डेटा स्रोत",
+    "notifications": "सूचना",
+    "settings": "सेटिंग्ज",
+    "comingSoon": "लवकरच",
+    "collapseSidebar": "साइडबार लहान करा",
+    "expandSidebar": "साइडबार मोठा करा",
+    "openMenu": "मेनू उघडा",
+    "closeMenu": "मेनू बंद करा"
+  },
+  "auth": {
+    "signInTitle": "MSME360 मध्ये साइन इन करा",
+    "signInSubtitle": "तुमचे आर्थिक विश्लेषण आणि व्यवसाय नोंदी पाहण्यासाठी प्रवेश करा.",
+    "registerTitle": "MSME360 खाते तयार करा",
+    "registerSubtitle": "व्यवसाय नोंदी व्यवस्थापित करण्यासाठी आणि पत सज्जतेसाठी नोंदणी करा.",
+    "email": "ईमेल पत्ता",
+    "password": "पासवर्ड",
+    "confirmPassword": "पासवर्डची पुष्टी करा",
+    "firstName": "पहिले नाव",
+    "lastName": "आडनाव",
+    "phoneNumber": "फोन नंबर (ऐच्छिक)",
+    "preferredLanguage": "पसंतीची भाषा",
+    "accountRole": "खात्याचा प्रकार",
+    "roleOwner": "MSME व्यवसाय मालक",
+    "roleLender": "कर्जदाता / तपासनीस",
+    "showPassword": "दाखवा",
+    "hidePassword": "लपवा",
+    "signIn": "साइन इन करा",
+    "signingIn": "साइन इन होत आहे…",
+    "createAccount": "खाते तयार करा",
+    "creatingAccount": "खाते तयार होत आहे…",
+    "noAccount": "MSME360 वर नवीन आहात?",
+    "haveAccount": "आधीच खाते आहे?",
+    "signOut": "साइन आउट",
+    "enterDemo": "डेमो कार्यक्षेत्र उघडा",
+    "validation": {
+      "emailRequired": "वैध ईमेल पत्ता प्रविष्ट करा.",
+      "passwordRequired": "पासवर्ड आवश्यक आहे.",
+      "passwordMin": "पासवर्ड किमान १० अक्षरांचा असावा.",
+      "passwordMismatch": "पासवर्ड जुळत नाहीत.",
+      "firstNameRequired": "पहिले नाव आवश्यक आहे."
+    }
+  },
+  "business": {
+    "selectBusiness": "व्यवसाय निवडा",
+    "noBusinesses": "अद्याप कोणताही व्यवसाय नाही",
+    "createFirstTitle": "तुमचा MSME व्यवसाय नोंदवा",
+    "createFirstSubtitle": "व्यवहार, पावत्या, साठा आणि कर्जे ट्रॅक करण्यासाठी व्यवसाय प्रोफाइल तयार करा. GSTIN किंवा PAN ऐच्छिक आहे.",
+    "addBusiness": "नवीन व्यवसाय",
+    "profileTitle": "व्यवसाय प्रोफाइल आणि प्रशासन",
+    "profileSubtitle": "व्यवसायाची ओळख, नोंदणी तपशील आणि अधिकृत सदस्य व्यवस्थापित करा.",
+    "fields": {
+      "businessName": "व्यवसायाचे नाव",
+      "businessCode": "प्लॅटफॉर्म आयडी",
+      "businessType": "व्यवसायाचा प्रकार",
+      "industry": "उद्योग क्षेत्र",
+      "registrationType": "नोंदणी प्रकार",
+      "gstin": "GSTIN (ऐच्छिक)",
+      "pan": "PAN (ऐच्छिक, जतन केल्यानंतर लपवले जाईल)",
+      "city": "शहर",
+      "state": "राज्य",
+      "pincode": "पिनकोड",
+      "country": "देश",
+      "address": "पत्ता",
+      "establishmentDate": "स्थापनेची तारीख (ऐच्छिक)",
+      "turnoverRange": "वार्षिक उलाढाल श्रेणी",
+      "employeeRange": "कर्मचारी संख्या श्रेणी",
+      "currency": "पसंतीचे चलन"
+    },
+    "saveChanges": "प्रोफाइल जतन करा",
+    "createButton": "व्यवसाय तयार करा"
+  },
+  "dashboard": {
+    "title": "व्यवसाय कमांड सेंटर",
+    "lastUpdated": "शेवटचे अद्यतन",
+    "refresh": "रीफ्रेश",
+    "period": {
+      "30d": "मागील ३० दिवस",
+      "90d": "मागील ९० दिवस",
+      "180d": "मागील ६ महिने",
+      "all": "सर्व लोड नोंदी"
+    },
+    "dataAvailability": {
+      "ready": "नोंदी उपलब्ध",
+      "sparse": "अंशतः नोंदी",
+      "empty": "अद्याप आर्थिक नोंदी नाहीत"
+    },
+    "kpis": {
+      "revenue": "एकूण महसूल",
+      "expenses": "एकूण खर्च",
+      "netCashFlow": "निव्वळ रोख प्रवाह",
+      "outstandingReceivables": "येणे बाकी रक्कम",
+      "availableCash": "उपलब्ध रोख",
+      "workingCapital": "खेळत्या भांडवलाची गरज",
+      "healthScore": "आर्थिक आरोग्य गुण",
+      "creditScore": "पत सज्जता गुण",
+      "pendingIntelligence": "टप्पा ४–६ API ची प्रतीक्षा",
+      "pendingCashAssumptions": "प्रारंभिक शिल्लक आवश्यक"
+    },
+    "charts": {
+      "revVsExpTitle": "महसूल विरुद्ध खर्च",
+      "revVsExpSub": "नोंदवलेल्या व्यवहारांवरून मासिक तुलना",
+      "cashFlowTitle": "रोख आवक विरुद्ध जावक",
+      "cashFlowSub": "मासिक रोख प्रवाह आणि निव्वळ शिल्लक",
+      "ageingTitle": "येणे बाकी कालावधी (Ageing)",
+      "ageingSub": "देय तारखेनुसार ग्राहक पावत्यांचे वर्गीकरण",
+      "exposureTitle": "ग्राहक जोखीम (Exposure)",
+      "exposureSub": "ग्राहकानुसार येणे बाकी रक्कम",
+      "invoiceStatusTitle": "पावती पेमेंट स्थिती",
+      "invoiceStatusSub": "ग्राहक व पुरवठादार पावत्यांची स्थिती",
+      "cashBalanceTitle": "रोख शिल्लक कल",
+      "cashBalanceSub": "सत्यापित प्रारंभिक शिल्लक आवश्यक",
+      "healthBreakdownTitle": "आर्थिक आरोग्य विभागणी",
+      "healthBreakdownSub": "टप्पा ४ मध्ये सक्रिय होईल",
+      "forecastScenarioTitle": "अंदाज आणि परिदृश्य तुलना",
+      "forecastScenarioSub": "टप्पा ४–७ मध्ये सक्रिय होईल"
+    },
+    "panels": {
+      "cashSummary": "रोख प्रवाह सारांश",
+      "recentActivity": "अलीकडील आर्थिक व्यवहार",
+      "alertsActions": "सूचना आणि शिफारस केलेली पावले",
+      "healthCreditPreview": "आर्थिक आरोग्य व पत सज्जता पूर्वावलोकन"
+    }
+  },
+  "records": {
+    "transactions": {
+      "title": "व्यवहार",
+      "subtitle": "दशांश अचूकतेसह व्यवसाय-निहाय व्यवहार नोंदी.",
+      "add": "व्यवहार जोडा"
+    },
+    "invoices": {
+      "title": "पावत्या (Invoices)",
+      "subtitle": "ग्राहक व पुरवठादार पावत्या आणि आंशिक देयके व्यवस्थापित करा.",
+      "add": "पावती तयार करा",
+      "recordPayment": "पेमेंट नोंदवा"
+    },
+    "counterparties": {
+      "title": "ग्राहक व पुरवठादार",
+      "subtitle": "व्यवसायातील ग्राहक व पुरवठादार माहिती व्यवस्थापित करा.",
+      "customersTab": "ग्राहक",
+      "suppliersTab": "पुरवठादार"
+    },
+    "inventory": {
+      "title": "साठा (Inventory)",
+      "subtitle": "SKU, स्टॉक प्रमाण आणि हालचालींचा इतिहास पहा.",
+      "addItem": "वस्तू जोडा",
+      "recordMovement": "हालचाल नोंदवा"
+    },
+    "loans": {
+      "title": "कर्जे व दायित्वे",
+      "subtitle": "मुदतीची कर्जे, खेळते भांडवल आणि EMI वेळापत्रक पहा.",
+      "add": "कर्ज नोंद जोडा"
+    },
+    "dataSources": {
+      "title": "डेटा स्रोत",
+      "subtitle": "नोंदवलेला दस्तऐवज मेटाडेटा. फाइल अपलोड आणि OCR टप्पा ४ मध्ये येतील.",
+      "add": "स्रोत मेटाडेटा नोंदवा"
+    }
+  },
+  "notifications": {
+    "title": "सूचना",
+    "subtitle": "खाते, सदस्यत्व आणि आर्थिक इशाऱ्यांची यादी.",
+    "unread": "न वाचलेल्या",
+    "markRead": "वाचलेले चिन्हांकित करा",
+    "allRead": "सर्व वाचलेले आहे",
+    "empty": "अद्याप कोणत्याही सूचना नाहीत.",
+    "viewAll": "सर्व सूचना पहा",
+    "preferencesTitle": "सूचना प्राधान्ये"
+  },
+  "settings": {
+    "title": "खाते व प्रणाली सेटिंग्ज",
+    "subtitle": "प्रोफाइल, भाषा प्राधान्य आणि API स्थिती व्यवस्थापित करा.",
+    "profileTitle": "वापरकर्ता प्रोफाइल",
+    "languageTitle": "इंटरफेस भाषा",
+    "saveProfile": "प्रोफाइल जतन करा",
+    "apiStatusTitle": "बॅकएंड API स्थिती"
+  },
+  "common": {
+    "save": "जतन करा",
+    "cancel": "रद्द करा",
+    "edit": "संपादित करा",
+    "create": "तयार करा",
+    "retry": "पुन्हा प्रयत्न करा",
+    "loading": "लोड होत आहे…",
+    "search": "शोधा",
+    "filter": "फिल्टर",
+    "all": "सर्व",
+    "noData": "नोंदी आढळल्या नाहीत",
+    "actions": "कृती",
+    "status": "स्थिती",
+    "viewDetails": "तपशील",
+    "close": "बंद करा",
+    "pendingPhase": "टप्पा ४+ मध्ये उपलब्ध",
+    "selectBusinessFirst": "हे पाहण्यासाठी कृपया प्रथम व्यवसाय निवडा किंवा तयार करा."
+  }
+}
