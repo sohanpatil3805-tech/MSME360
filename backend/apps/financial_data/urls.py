@@ -23,6 +23,7 @@ from apps.financial_data.cashflow_views import (
     ReceivablesSummaryView,
     WorkingCapitalSummaryView,
 )
+from apps.financial_data.health_views import FinancialHealthView
 from apps.financial_data.import_views import (
     ImportConfirmView,
     ImportDetailView,
@@ -97,6 +98,11 @@ urlpatterns = [
     path("analytics/forecast/revenue/", RevenueForecastView.as_view(), name="analytics-forecast-revenue"),
     path("analytics/forecast/cashflow/", CashflowForecastView.as_view(), name="analytics-forecast-cashflow"),
     path("analytics/forecast/accuracy/", ForecastAccuracyView.as_view(), name="analytics-forecast-accuracy"),
+    path(
+        "analytics/financial-health/",
+        FinancialHealthView.as_view(),
+        name="analytics-financial-health",
+    ),
     path("transactions/", TransactionListCreateView.as_view(), name="transaction-list-create"),
     path("transactions/<uuid:tx_id>/", TransactionDetailView.as_view(), name="transaction-detail"),
     path("inventory/", InventoryItemListCreateView.as_view(), name="inventory-list-create"),

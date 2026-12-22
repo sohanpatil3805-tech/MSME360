@@ -62,7 +62,7 @@ const DigitalTwinPage = lazy(() =>
   })),
 );
 const FinancialHealthPage = lazy(() =>
-  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+  import('../features/financial-health/FinancialHealthPage').then((m) => ({
     default: m.FinancialHealthPage,
   })),
 );

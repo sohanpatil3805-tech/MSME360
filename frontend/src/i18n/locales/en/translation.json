@@ -151,7 +151,7 @@
       "cashBalanceTitle": "Cash Balance Trend",
       "cashBalanceSub": "Historical balance trend (requires verified opening balance)",
       "healthBreakdownTitle": "Financial Health Breakdown",
-      "healthBreakdownSub": "Reserved for Phase 4 domain health scoring dimensions",
+      "healthBreakdownSub": "Score of each component out of 100",
       "forecastScenarioTitle": "Forecast & Scenario Comparison",
       "forecastScenarioSub": "Reserved for Phase 4–7 forecasting and Digital Twin scenarios"
     },

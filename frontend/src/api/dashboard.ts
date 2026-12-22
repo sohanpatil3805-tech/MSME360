@@ -23,12 +23,6 @@ export const MISSING_DASHBOARD_ENDPOINTS = [
     targetPhase: 'Analytics / Forecasting',
   },
   {
-    key: 'healthAssessment',
-    proposedPath: '/api/v1/businesses/{businessId}/health-assessments/latest/',
-    purpose: 'Financial health score and dimension-level breakdown (liquidity, solvency, efficiency, margin).',
-    targetPhase: 'Financial Health Engine',
-  },
-  {
     key: 'creditPassport',
     proposedPath: '/api/v1/businesses/{businessId}/credit-passport/',
     purpose: 'Explainable weighted credit readiness score and lender-ready passport summary.',

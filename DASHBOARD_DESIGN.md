@@ -48,7 +48,7 @@
 8. **Row 6 — Future Intelligence Visualization Slots *(honest placeholders)***:
    - Working Capital Requirement, Financial Health Score, and Credit Readiness Score cards
    - `CashBalanceTrendChart` (requires verified opening balance)
-   - `FinancialHealthBreakdownChart` (awaiting health assessment API)
+   - `FinancialHealthBreakdownChart` (component scores from `/analytics/financial-health/`)
    - `ForecastScenarioChart` (awaiting forecasting & Digital Twin APIs)
 
 ---
@@ -67,7 +67,6 @@ All requests flow through the existing centralized Axios client (`src/api/client
 ### Missing Backend API Requirements (Documented in `src/api/dashboard.ts`)
 - `GET /api/v1/businesses/{businessId}/dashboard/summary/` — Server-side financial aggregates (revenue, expenses, net profit, period-over-period comparisons, receivables, payables, available cash).
 - `GET /api/v1/businesses/{businessId}/analytics/cash-flow/forecasts/` — Verified opening cash balance, historical cash balance trend, and forward cash-flow forecasts.
-- `GET /api/v1/businesses/{businessId}/health-assessments/latest/` — Financial health score and dimension breakdown.
 - `GET /api/v1/businesses/{businessId}/credit-passport/` — Credit readiness score and lender passport summary.
 
 > **Important:** Zero financial values are fabricated on the frontend. Empty businesses display clear empty states until real records (or Phase 12 seeded demo data) are present.
@@ -97,7 +96,7 @@ All requests flow through the existing centralized Axios client (`src/api/client
 | Revenue vs Expenses, Cash Inflow/Outflow, Expense Breakdown charts | Implemented (empty state when no records) |
 | Invoice Status, Receivables Ageing, Customer Exposure charts | Implemented (empty state when no records) |
 | Recent Activity & Live Notifications/Operational Alerts | Implemented |
-| Health Score, Credit Passport, Working Capital, Forecasts, Digital Twin | Placeholder (awaiting backend APIs) |
+| Credit Passport, Working Capital, Forecasts, Digital Twin | Placeholder (awaiting backend APIs) |
 
 ---
 

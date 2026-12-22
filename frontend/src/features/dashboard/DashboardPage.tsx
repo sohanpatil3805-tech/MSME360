@@ -41,6 +41,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useBusiness } from '../../hooks/useBusiness';
 import {
   useCustomersQuery,
+  useFinancialHealthQuery,
   useInventoryQuery,
   useInvoicesQuery,
   useNotificationsQuery,
@@ -48,6 +49,7 @@ import {
 } from '../../hooks/useQueries';
 import { formatCurrencyFull, parseDecimalDisplay } from '../../utils/currency';
 import { formatDate, formatEnumLabel, formatTimestamp } from '../../utils/format';
+import { categoryTone } from '../financial-health/helpers';
 import {
   buildExpenseBreakdown,
   buildInvoiceStatusDistribution,
@@ -81,6 +83,11 @@ export function DashboardPage() {
   const custQuery = useCustomersQuery(selectedBusinessId);
   const inventoryQuery = useInventoryQuery(selectedBusinessId, 1);
   const notifQuery = useNotificationsQuery({ page: 1 });
+  const healthQuery = useFinancialHealthQuery(selectedBusinessId);
+  const health = healthQuery.data;
+  const healthScores = (health?.components ?? []).flatMap((c) =>
+    c.score === null ? [] : [{ dimension: c.title, score: c.score }],
+  );
 
   const transactions = useMemo(() => txQuery.data?.items ?? [], [txQuery.data]);
   const invoices = useMemo(() => invQuery.data?.items ?? [], [invQuery.data]);
@@ -643,10 +650,22 @@ export function DashboardPage() {
           <MetricCard
             label={t('dashboard.kpis.healthScore')}
             icon={<HeartPulse className="h-4 w-4" />}
-            tone="neutral"
-            isPendingIntelligence
-            pendingText={t('dashboard.kpis.pendingIntelligence')}
-            sublabel="Liquidity, solvency & margin dimensions"
+            tone={health ? categoryTone(health.category.code) : 'neutral'}
+            isLoading={healthQuery.isLoading}
+            error={healthQuery.error as Error | null}
+            onRetry={() => void healthQuery.refetch()}
+            isPendingIntelligence={isDemoMode}
+            pendingText="Not available in demo mode"
+            value={
+              health && health.overall_score !== null
+                ? `${health.overall_score} / ${health.score_scale.max}`
+                : 'Not enough data'
+            }
+            sublabel={
+              health
+                ? `${health.category.label}. Not a credit rating`
+                : 'Needs 3 months of transactions'
+            }
             href="/intelligence/financial-health"
           />
           <MetricCard
@@ -675,12 +694,19 @@ export function DashboardPage() {
           <ChartCard
             title={t('dashboard.charts.healthBreakdownTitle')}
             subtitle={t('dashboard.charts.healthBreakdownSub')}
-            isEmpty
-            emptyTitle="Health scoring pending backend API"
-            emptyBody="Dimension scores (liquidity, solvency, efficiency, margin) will populate from /health-assessments/latest/."
+            isLoading={healthQuery.isLoading}
+            error={healthQuery.error as Error | null}
+            onRetry={() => void healthQuery.refetch()}
+            isEmpty={healthScores.length === 0}
+            emptyTitle="Health scores not available"
+            emptyBody={
+              isDemoMode
+                ? 'Scores are calculated on the server and are not shown in demo mode.'
+                : 'Add at least 3 months of transactions to see the score of each component.'
+            }
             heightClass="h-56"
           >
-            <FinancialHealthBreakdownChart data={[]} />
+            <FinancialHealthBreakdownChart data={healthScores} />
           </ChartCard>
 
           <ChartCard

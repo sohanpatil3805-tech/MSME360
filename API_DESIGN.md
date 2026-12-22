@@ -175,8 +175,13 @@
 | `PATCH` | `/api/v1/notifications/{id}/read/` | Bearer | Mark caller's notification read (`404` for other users' notifications) |
 | `GET, PATCH` | `/api/v1/notifications/preferences/` | Bearer | Retrieve or update in-app, email, push, financial alert toggles & `preferred_language` |
 
+### 3.7 Financial Health (`apps.financial_data`)
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/businesses/{id}/analytics/financial-health/` | Member, or lender with transactions, invoices and loans scopes | Explainable score, see [FINANCIAL_HEALTH_SCORING.md](./FINANCIAL_HEALTH_SCORING.md) |
+
 ---
 
 ## 4. Planned Future Endpoints (Phases 3–8)
 
-OCR extraction jobs, reconciliation matching runs, financial health assessments, working capital analytics, cash-flow forecasting, Credit Passport, Digital Twin, What-if Simulator, and Lender Investigation Dashboard endpoints are documented in [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) and deferred to Phases 3–8.
+OCR extraction jobs, reconciliation matching runs, working capital analytics, cash-flow forecasting, Credit Passport, Digital Twin, What-if Simulator, and Lender Investigation Dashboard endpoints are documented in [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) and deferred to Phases 3–8.

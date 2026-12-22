@@ -1,6 +1,5 @@
 import {
   Cpu,
-  HeartPulse,
   LifeBuoy,
   Radar,
   SearchCheck,
@@ -170,25 +169,6 @@ export function DigitalTwinPage() {
         'Baseline versus simulated cash flow & zero-cash runway comparison',
         'Payment delay & receivable collection speed simulations',
         'New borrowing / EMI affordability simulations',
-      ]}
-    />
-  );
-}
-
-export function FinancialHealthPage() {
-  return (
-    <IntelligenceBlueprint
-      title="Financial Health Assessment"
-      subtitle="Historical liquidity, profitability, solvency, and working-capital efficiency diagnostics."
-      targetPhase="Phase 4"
-      plannedEndpoint="GET /api/v1/businesses/{id}/health-assessments/latest/"
-      icon={HeartPulse}
-      showHealthChartSlot
-      capabilities={[
-        'Overall financial health score with data completeness score',
-        'Sub-scores across liquidity, profitability, solvency, and efficiency',
-        'Snapshot history for period-over-period improvement tracking',
-        'Zero client-side math — all ratios computed in backend domain engines',
       ]}
     />
   );

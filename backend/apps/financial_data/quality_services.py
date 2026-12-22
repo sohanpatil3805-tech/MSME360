@@ -617,15 +617,12 @@ def _pct(numerator: int, denominator: int) -> float | None:
     return round(max(0.0, min(100.0, (numerator / denominator) * 100.0)), 1)
 
 
-def run_quality_analysis(
-    *,
+def compute_quality_state(
     business: Business,
-    actor: User | None = None,
-    request=None,
+    existing_map: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Run full data quality, duplicate detection, and reconciliation checks idempotently."""
-    prev_state = _load_state(business.id)
-    existing_map = {f["id"]: f for f in prev_state.get("findings", [])}
+    """Run every check on the current records without saving anything."""
+    existing_map = existing_map or {}
 
     transactions = list(
         FinancialTransaction.objects.filter(business=business).select_related(
@@ -746,12 +743,24 @@ def run_quality_analysis(
         "last_run_at": now_iso,
     }
 
-    state = {
+    return {
         "last_analysed_at": now_iso,
         "summary": summary,
         "reconciliation_summary": reconciliation_summary,
         "findings": all_findings,
     }
+
+
+def run_quality_analysis(
+    *,
+    business: Business,
+    actor: User | None = None,
+    request=None,
+) -> dict[str, Any]:
+    """Run full data quality, duplicate detection, and reconciliation checks idempotently."""
+    prev_state = _load_state(business.id)
+    existing_map = {f["id"]: f for f in prev_state.get("findings", [])}
+    state = compute_quality_state(business, existing_map)
     _save_state(business.id, state)
 
     if actor is not None:
@@ -762,7 +771,10 @@ def run_quality_analysis(
             actor=actor,
             business_id=business.id,
             request=request,
-            metadata={"overall_score": overall_score, "findings": len(all_findings)},
+            metadata={
+                "overall_score": state["summary"]["overall_score"],
+                "findings": len(state["findings"]),
+            },
         )
 
     return state

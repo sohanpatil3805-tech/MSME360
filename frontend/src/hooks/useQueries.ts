@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addBusinessMember, createBusiness, listBusinessMembers, updateBusiness } from '../api/businesses';
+import { getFinancialHealth } from '../api/financialHealth';
 import {
   createDataSource,
   createInventoryItem,
@@ -479,4 +480,14 @@ export function useNotificationMutations() {
         queryClient.invalidateQueries({ queryKey: ['notifications', 'preferences'] }),
     }),
   };
+}
+
+export function useFinancialHealthQuery(businessId: string | null) {
+  const { isDemoMode } = useAuth();
+  return useQuery({
+    queryKey: ['business', businessId, 'financial-health'],
+    queryFn: ({ signal }) => getFinancialHealth(businessId!, signal),
+    // the score only exists on the server, so demo mode has nothing to show
+    enabled: Boolean(businessId) && !isDemoMode,
+  });
 }
