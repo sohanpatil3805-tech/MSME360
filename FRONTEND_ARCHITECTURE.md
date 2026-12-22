@@ -225,3 +225,19 @@ export function ExampleForm({ onSave }: { onSave: (data: ExampleFormValues) => P
    - Duplicate email (`409 CONFLICT`), unmapped validation errors, `PERMISSION_DENIED`, and `NETWORK_ERROR` / `TIMEOUT` failures render in `ErrorBanner` while preserving entered fields.
    - React Hook Form's `isSubmitting` state disables the submit button via `FormActions` (`aria-busy="true"`) to prevent duplicate submissions during pending requests.
 4. **Tests**: `src/test/phase7.test.tsx` verifies field rendering/autocomplete, empty and invalid validation, exact payload & pending-state duplicate prevention, auto-auth redirect, inline server field-error mapping, `409 CONFLICT` and `NETWORK_ERROR` banner handling, field preservation, and `/login` navigation (complementing password length/mismatch coverage in `src/test/phase3.test.tsx`).
+
+---
+
+## 9. Login & Logout Interface (Phase 8)
+
+1. **Login page (`src/features/auth/LoginPage.tsx`)**:
+   - Renders inside `PublicLayout` at `/login` using `FormInput`, `FormPasswordInput`, `FormActions`, `Card`, and `ErrorBanner`, with `autoComplete="email"` / `autoComplete="current-password"`, Enter-key submission, and a link to `/register`.
+   - `createLoginSchema()` in `src/lib/validation/authSchemas.ts` validates required password and email format/length (`≤ 254`, matching backend `LoginRequestSerializer`).
+   - Calls `useAuth().login()` → `POST /api/v1/auth/login/` (`{ email, password }`). `200 OK` returns `{ user, tokens: { access, refresh } }`, stores the authenticated session, and redirects to `location.state?.from || '/'`.
+   - Clears prior field and banner errors on resubmit; maps `400 VALIDATION_ERROR` field details inline via `NormalizedApiError.getFieldErrors()` → `setError(..., { shouldFocus })`. Invalid credentials (`401 AUTHENTICATION_REQUIRED`), `403 PERMISSION_DENIED`, unmapped validation errors, and `NETWORK_ERROR` / `TIMEOUT` failures render in `ErrorBanner` while preserving entered fields.
+   - `isSubmitting` disables the submit button (`aria-busy="true"`, `Signing in…`) to prevent duplicate submissions. Credentials are never logged.
+2. **Logout flow (`src/components/layout/TopBar.tsx`)**:
+   - User account menu triggers `useAuth().logout()` → `POST /api/v1/auth/logout/` (`{ refresh }`, `Authorization: Bearer <access>`).
+   - Displays a disabled pending button (`aria-busy="true"`, `auth.signingOut` across EN/HI/MR), keeps the menu open until settled, and prevents repeated clicks.
+   - `useAuth().logout()` and `TopBar` both guard errors so expired/failed logout calls still clear local auth state and cached queries and redirect to `/login`.
+3. **Tests**: `src/test/phase8.test.tsx` covers login rendering/autocomplete, invalid email blocking, Enter-key submission & pending state, `401` invalid credentials banner, inline `400` field errors, `NETWORK_ERROR`, `/register` navigation, pending logout duplicate prevention, and failed-logout recovery (complementing empty login validation in `src/test/phase3.test.tsx`).

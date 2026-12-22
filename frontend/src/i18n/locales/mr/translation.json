@@ -65,6 +65,7 @@
     "noAccount": "MSME360 वर नवीन आहात?",
     "haveAccount": "आधीच खाते आहे?",
     "signOut": "साइन आउट",
+    "signingOut": "साइन आउट होत आहे…",
     "enterDemo": "डेमो कार्यक्षेत्र उघडा",
     "validation": {
       "emailRequired": "वैध ईमेल पत्ता प्रविष्ट करा.",

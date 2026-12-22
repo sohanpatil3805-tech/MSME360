@@ -12,7 +12,10 @@ import { validationMessages } from './messages';
 
 export function createLoginSchema() {
   return z.object({
-    email: emailField(i18n.t('auth.validation.emailRequired')),
+    email: emailField(i18n.t('auth.validation.emailRequired')).max(
+      254,
+      validationMessages.maxLength(254),
+    ),
     password: z.string().min(1, i18n.t('auth.validation.passwordRequired')),
   });
 }

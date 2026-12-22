@@ -26,22 +26,32 @@ export function TopBar({
   const { user, logout } = useAuth();
   const { currentLanguage, setLanguage } = useLanguageControl();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
+      if (isLoggingOut) return;
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
+  }, [isLoggingOut]);
 
   const handleLogout = async () => {
-    setMenuOpen(false);
-    await logout();
-    navigate('/login', { replace: true });
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } catch {
+      // Never leave the user stuck if logout throws unexpectedly.
+    } finally {
+      setIsLoggingOut(false);
+      setMenuOpen(false);
+      navigate('/login', { replace: true });
+    }
   };
 
   return (
@@ -140,11 +150,13 @@ export function TopBar({
               <div className="my-1 border-t border-border" />
               <button
                 type="button"
+                disabled={isLoggingOut}
+                aria-busy={isLoggingOut || undefined}
                 onClick={() => void handleLogout()}
-                className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-danger hover:bg-danger-soft/50"
+                className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-danger hover:bg-danger-soft/50 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span>{t('auth.signOut')}</span>
+                <span>{isLoggingOut ? t('auth.signingOut') : t('auth.signOut')}</span>
               </button>
             </div>
           )}

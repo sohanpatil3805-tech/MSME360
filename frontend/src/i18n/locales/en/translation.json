@@ -65,6 +65,7 @@
     "noAccount": "New to MSME360?",
     "haveAccount": "Already have an account?",
     "signOut": "Sign out",
+    "signingOut": "Signing out…",
     "enterDemo": "Open Dev Demo Workspace",
     "validation": {
       "emailRequired": "Enter a valid email address.",

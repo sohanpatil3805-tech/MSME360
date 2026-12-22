@@ -4,7 +4,7 @@ import { Activity, FlaskConical, Globe } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { NormalizedApiError } from '../../api/types';
+import { isNormalizedApiError, NormalizedApiError } from '../../api/types';
 import {
   FormActions,
   FormInput,
@@ -13,12 +13,14 @@ import {
 import { useInsidePublicLayout } from '../../components/layout/PublicLayout';
 import { Button } from '../../components/ui/Button';
 import { Card, CardBody } from '../../components/ui/Card';
-import { ErrorState } from '../../components/ui/ErrorState';
+import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { useAuth } from '../../hooks/useAuth';
 import { useLanguageControl } from '../../hooks/useLanguageSync';
 import { LANGUAGE_OPTIONS } from '../../i18n';
 import { createLoginSchema, type LoginFormValues } from '../../lib/validation';
 import type { SupportedLanguage } from '../../types/api';
+
+const LOGIN_FIELD_NAMES = new Set<keyof LoginFormValues>(['email', 'password']);
 
 export function LoginPage() {
   const { t } = useTranslation();
@@ -35,7 +37,7 @@ export function LoginPage() {
   } = useAuth();
   const { currentLanguage, setLanguage } = useLanguageControl();
 
-  const [apiError, setApiError] = useState<Error | null>(null);
+  const [apiError, setApiError] = useState<NormalizedApiError | null>(null);
 
   const schema = useMemo(() => {
     void currentLanguage;
@@ -44,6 +46,8 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
+    setError,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(schema),
@@ -61,17 +65,41 @@ export function LoginPage() {
 
   const onSubmit = async (values: LoginFormValues) => {
     clearSessionMessage();
+    clearErrors();
     setApiError(null);
 
     try {
       await login({ email: values.email.trim(), password: values.password });
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setApiError(
-        err instanceof Error
-          ? err
-          : new NormalizedApiError({ message: 'Login failed', code: 'LOGIN_ERROR' }),
-      );
+      const normalized = isNormalizedApiError(err)
+        ? err
+        : new NormalizedApiError({
+            message: err instanceof Error ? err.message : 'Login failed.',
+            code: 'LOGIN_ERROR',
+          });
+
+      const fieldErrors = normalized.getFieldErrors();
+      const entries = Object.entries(fieldErrors);
+      let mappedCount = 0;
+      let hasUnmappedError = false;
+
+      for (const [field, message] of entries) {
+        if (LOGIN_FIELD_NAMES.has(field as keyof LoginFormValues)) {
+          setError(
+            field as keyof LoginFormValues,
+            { type: 'server', message },
+            { shouldFocus: mappedCount === 0 },
+          );
+          mappedCount += 1;
+        } else {
+          hasUnmappedError = true;
+        }
+      }
+
+      if (mappedCount === 0 || hasUnmappedError || normalized.code !== 'VALIDATION_ERROR') {
+        setApiError(normalized);
+      }
     }
   };
 
@@ -102,7 +130,7 @@ export function LoginPage() {
               </div>
             )}
 
-            {apiError && <ErrorState error={apiError} />}
+            {apiError && <ErrorBanner error={apiError} />}
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
               <FormInput
