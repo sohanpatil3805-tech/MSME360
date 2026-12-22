@@ -90,3 +90,31 @@ frontend/src/
 - Implemented with `i18next` and `react-i18next` using separated JSON bundles (`src/i18n/locales/en|mr|hi/translation.json`) and `Noto Sans Devanagari` font fallback.
 - **Translated across EN / MR / HI**: Navigation groups and links, authentication screens and validation messages, business profile/onboarding labels, Business Command Centre header/KPI/chart titles, record page headers and primary actions, notifications, account settings, and common controls.
 - **Remaining translation coverage (planned in Phases 4–8)**: Granular form field labels inside record CRUD modals (Transactions/Invoices/Inventory/Loans/Data Sources), table column headers, and backend-localized alert templates. User-entered business data is intentionally never auto-translated.
+
+---
+
+## 6. Routing Architecture & Application Shell (Phase 4)
+
+1. **Centralized route registry (`src/app/routes.ts`)**:
+   - `ROUTES` defines canonical path constants for public (`/`, `/login`, `/register`), business (`/onboarding`, `/business-profile`), core application (`/dashboard`, `/transactions`, `/invoices`, `/customers`, `/suppliers`, `/counterparties`, `/inventory`, `/loans`, `/data-sources`), financial intelligence (`/cashflow`, `/credit-passport`, `/intelligence/*`), and account (`/notifications`, `/settings`) views.
+   - `ROUTE_META` stores access classification (`public` vs `protected`), i18n label keys, fallback labels, and `parentPath` links used by `getRouteMeta()` and `getBreadcrumbs()`.
+   - `NAV_GROUPS` organizes `Sidebar` navigation into `Overview`, `Business Management`, `Financial Intelligence`, and `Account` groups.
+2. **Code-split router (`src/app/router.tsx`)**:
+   - Uses `createBrowserRouter(appRoutes)` with `React.lazy` + `Suspense` for feature pages.
+   - Public routes render inside `PublicLayout`; authenticated routes are gated by `ProtectedRoute` and render inside `AppShell` (`AppLayout`).
+   - Unknown routes render `NotFoundPage` (`*`) instead of silently redirecting, with navigation back to `/dashboard` or `/login`.
+3. **Layout component responsibilities (`src/components/layout/`)**:
+   - `PublicLayout`: Header with MSME360 branding and language selector, centered `<main>` outlet, and footer for unauthenticated/public views.
+   - `AppShell` (`AppLayout`): Persistent collapsible desktop `Sidebar`, mobile/tablet slide-over drawer, demo-mode status banner, `TopBar` (`Header`), and `PageContainer` wrapping `<Outlet />`.
+   - `Sidebar`: Grouped navigation links with active route highlighting (`NavLink` + `matchPaths`) and desktop collapse / mobile close controls.
+   - `TopBar` (`Header`): Current page title, `Breadcrumbs`, responsive mobile menu toggle, `BusinessSelector`, `NotificationDropdown`, language switcher, and account menu.
+   - `Breadcrumbs`: Hierarchical trail derived from `ROUTE_META` via `getBreadcrumbs(pathname)`.
+   - `PageContainer`: Constrains content to `max-w-[1440px]` with `min-w-0` to prevent horizontal overflow.
+   - `NotFoundPage`: 404 view for unknown routes.
+4. **Adding a new route**:
+   1. Add the path constant to `ROUTES` in `src/app/routes.ts`.
+   2. Add a corresponding entry in `ROUTE_META` (including `parentPath` for breadcrumbs).
+   3. If sidebar-visible, add an item to the appropriate group in `NAV_GROUPS`.
+   4. Lazy-import the page component in `src/app/router.tsx` and register it under `appRoutes` wrapped with `withSuspense(...)`.
+5. **SPA fallback requirement**:
+   - Because `createBrowserRouter` uses HTML5 History (`pushState`) URLs, production web servers (Nginx, Caddy, CloudFront, Vercel, Netlify, or Django static serving) must rewrite non-asset `GET` requests to `/index.html` (HTTP 200) so refreshing nested routes like `/dashboard` or `/credit-passport` loads the SPA rather than a server 404.

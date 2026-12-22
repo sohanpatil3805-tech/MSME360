@@ -22,11 +22,15 @@ import type { Customer, Supplier } from '../../types/api';
 
 type Tab = 'customers' | 'suppliers';
 
-export function CounterpartiesPage() {
+interface CounterpartiesPageProps {
+  initialTab?: Tab;
+}
+
+export function CounterpartiesPage({ initialTab = 'customers' }: CounterpartiesPageProps) {
   const { t } = useTranslation();
   const { isDemoMode } = useAuth();
   const { selectedBusinessId } = useBusiness();
-  const [tab, setTab] = useState<Tab>('customers');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [createOpen, setCreateOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [detailRecord, setDetailRecord] = useState<Customer | Supplier | null>(null);

@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router-dom';
 import { BusinessOnboardingModal } from '../../features/businesses/BusinessOnboardingModal';
 import { useAuth } from '../../hooks/useAuth';
+import { getRouteMeta } from '../../app/routes';
 import { cn } from '../../lib/cn';
-import { NAV_GROUPS, Sidebar } from './Sidebar';
+import { PageContainer } from './PageContainer';
+import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 
 export function AppShell() {
@@ -17,10 +19,10 @@ export function AppShell() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [createBizOpen, setCreateBizOpen] = useState(false);
 
-  const matchedNav = NAV_GROUPS.flatMap((g) => g.items).find((item) =>
-    item.end ? pathname === item.to : pathname.startsWith(item.to),
-  );
-  const pageTitle = matchedNav ? t(matchedNav.labelKey) : t('app.name');
+  const matchedRoute = getRouteMeta(pathname);
+  const pageTitle = matchedRoute
+    ? t(matchedRoute.labelKey, { defaultValue: matchedRoute.fallbackLabel })
+    : t('app.name');
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -59,7 +61,7 @@ export function AppShell() {
       {/* Main Content Workspace */}
       <div
         className={cn(
-          'flex min-h-screen flex-col transition-[padding-left] duration-200',
+          'flex min-h-screen min-w-0 flex-col transition-[padding-left] duration-200',
           collapsed ? 'lg:pl-[72px]' : 'lg:pl-64',
         )}
       >
@@ -79,8 +81,10 @@ export function AppShell() {
           onOpenCreateBusiness={() => setCreateBizOpen(true)}
         />
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <Outlet context={{ openCreateBusiness: () => setCreateBizOpen(true) }} />
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <PageContainer>
+            <Outlet context={{ openCreateBusiness: () => setCreateBizOpen(true) }} />
+          </PageContainer>
         </main>
       </div>
 
@@ -91,3 +95,5 @@ export function AppShell() {
     </div>
   );
 }
+
+export { AppShell as AppLayout };

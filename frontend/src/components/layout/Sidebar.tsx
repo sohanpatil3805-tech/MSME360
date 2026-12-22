@@ -1,83 +1,8 @@
-import {
-  Activity,
-  ArrowLeftRight,
-  Bell,
-  Boxes,
-  Building2,
-  ChevronLeft,
-  ChevronRight,
-  Cpu,
-  Database,
-  FileText,
-  HeartPulse,
-  Landmark,
-  LayoutDashboard,
-  LifeBuoy,
-  Radar,
-  SearchCheck,
-  Settings,
-  ShieldCheck,
-  TrendingUp,
-  Users,
-  X,
-} from 'lucide-react';
-import type { ComponentType } from 'react';
+import { Activity, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
+import { NAV_GROUPS, ROUTES, type RoutePath } from '../../app/routes';
 import { cn } from '../../lib/cn';
-
-interface NavItem {
-  to: string;
-  labelKey: string;
-  icon: ComponentType<{ className?: string }>;
-  comingSoon?: boolean;
-  end?: boolean;
-}
-
-interface NavGroup {
-  titleKey: string;
-  items: NavItem[];
-}
-
-export const NAV_GROUPS: NavGroup[] = [
-  {
-    titleKey: 'nav.groups.workspace',
-    items: [
-      { to: '/', labelKey: 'nav.overview', icon: LayoutDashboard, end: true },
-      { to: '/business-profile', labelKey: 'nav.businessProfile', icon: Building2 },
-    ],
-  },
-  {
-    titleKey: 'nav.groups.intelligence',
-    items: [
-      { to: '/intelligence/financial-health', labelKey: 'nav.financialHealth', icon: HeartPulse, comingSoon: true },
-      { to: '/intelligence/cash-flow', labelKey: 'nav.cashFlow', icon: TrendingUp, comingSoon: true },
-      { to: '/intelligence/credit-passport', labelKey: 'nav.creditPassport', icon: ShieldCheck, comingSoon: true },
-      { to: '/intelligence/cashflow-rescue', labelKey: 'nav.cashflowRescue', icon: LifeBuoy, comingSoon: true },
-      { to: '/intelligence/stress-radar', labelKey: 'nav.stressRadar', icon: Radar, comingSoon: true },
-      { to: '/intelligence/digital-twin', labelKey: 'nav.digitalTwin', icon: Cpu, comingSoon: true },
-      { to: '/intelligence/lender-investigation', labelKey: 'nav.lenderInvestigation', icon: SearchCheck, comingSoon: true },
-    ],
-  },
-  {
-    titleKey: 'nav.groups.records',
-    items: [
-      { to: '/transactions', labelKey: 'nav.transactions', icon: ArrowLeftRight },
-      { to: '/invoices', labelKey: 'nav.invoices', icon: FileText },
-      { to: '/counterparties', labelKey: 'nav.counterparties', icon: Users },
-      { to: '/inventory', labelKey: 'nav.inventory', icon: Boxes },
-      { to: '/loans', labelKey: 'nav.loans', icon: Landmark },
-      { to: '/data-sources', labelKey: 'nav.dataSources', icon: Database },
-    ],
-  },
-  {
-    titleKey: 'nav.groups.account',
-    items: [
-      { to: '/notifications', labelKey: 'nav.notifications', icon: Bell },
-      { to: '/settings', labelKey: 'nav.settings', icon: Settings },
-    ],
-  },
-];
 
 interface SidebarProps {
   collapsed: boolean;
@@ -95,13 +20,14 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-ink">
       {/* Brand Header */}
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
         <NavLink
-          to="/"
+          to={ROUTES.DASHBOARD}
           onClick={onNavigate}
           className="flex min-w-0 items-center gap-2.5"
         >
@@ -159,15 +85,18 @@ export function Sidebar({
                     end={item.end}
                     onClick={onNavigate}
                     title={collapsed ? t(item.labelKey) : undefined}
-                    className={({ isActive }) =>
-                      cn(
+                    className={({ isActive }) => {
+                      const active = item.matchPaths
+                        ? item.matchPaths.includes(pathname as RoutePath)
+                        : isActive;
+                      return cn(
                         'flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition-colors',
                         collapsed && 'justify-center px-0',
-                        isActive
+                        active
                           ? 'bg-brand text-white'
                           : 'text-sidebar-ink/85 hover:bg-sidebar-surface hover:text-white',
-                      )
-                    }
+                      );
+                    }}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     {!collapsed && (

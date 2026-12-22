@@ -7,6 +7,7 @@ import { useLanguageControl } from '../../hooks/useLanguageSync';
 import { LANGUAGE_OPTIONS } from '../../i18n';
 import type { SupportedLanguage } from '../../types/api';
 import { BusinessSelector } from './BusinessSelector';
+import { Breadcrumbs } from './Breadcrumbs';
 import { NotificationDropdown } from './NotificationDropdown';
 
 interface TopBarProps {
@@ -54,7 +55,10 @@ export function TopBar({
         >
           <Menu className="h-5 w-5" />
         </button>
-        <h1 className="truncate text-sm font-semibold text-ink sm:text-base">{pageTitle}</h1>
+        <div className="min-w-0">
+          <h1 className="truncate text-sm font-semibold text-ink sm:text-base">{pageTitle}</h1>
+          <Breadcrumbs className="hidden sm:flex" />
+        </div>
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
@@ -149,3 +153,5 @@ export function TopBar({
     </header>
   );
 }
+
+export { TopBar as Header };

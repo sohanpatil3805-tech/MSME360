@@ -52,11 +52,26 @@ npm run test
 
 # Production build (runs tsc -b + vite build)
 npm run build
+
+# Preview production bundle locally (includes SPA fallback)
+npm run preview
 ```
 
 ---
 
-## 5. End-to-End Local Smoke Check with Django Backend
+## 5. Production SPA Fallback Configuration
+
+MSME360 uses client-side routing (`createBrowserRouter`). Vite's `dev` and `preview` servers handle history fallback automatically, but static hosts and reverse proxies in production must serve `index.html` for unknown non-asset paths so browser refreshes on routes such as `/dashboard`, `/transactions`, or `/credit-passport` do not return a server 404:
+
+- **Nginx**: `try_files $uri $uri/ /index.html;`
+- **Netlify (`_redirects`)**: `/* /index.html 200`
+- **Vercel (`vercel.json`)**: rewrite `"source": "/(.*)"` to `"destination": "/index.html"`
+
+Unknown routes are then handled in-app by `NotFoundPage`.
+
+---
+
+## 6. End-to-End Local Smoke Check with Django Backend
 
 1. Start the Django backend (`backend/.venv/Scripts/python.exe manage.py runserver 127.0.0.1:8000` using Neon or temporary `USE_SQLITE_FOR_DEV=true` in `backend/.env`).
 2. Start Vite (`npm run dev`).

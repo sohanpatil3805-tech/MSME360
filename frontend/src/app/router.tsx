@@ -1,58 +1,183 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
+import { NotFoundPage } from '../components/layout/NotFoundPage';
 import { ProtectedRoute } from '../components/layout/ProtectedRoute';
-import { LoginPage } from '../features/auth/LoginPage';
-import { RegisterPage } from '../features/auth/RegisterPage';
-import { BusinessProfilePage } from '../features/businesses/BusinessProfilePage';
-import { CounterpartiesPage } from '../features/customers-suppliers/CounterpartiesPage';
-import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { DataSourcesPage } from '../features/data-sources/DataSourcesPage';
-import {
-  CashFlowPage,
-  CashflowRescuePage,
-  CreditPassportPage,
-  DigitalTwinPage,
-  FinancialHealthPage,
-  LenderInvestigationPage,
-  StressRadarPage,
-} from '../features/intelligence/IntelligenceBlueprintPages';
-import { InventoryPage } from '../features/inventory/InventoryPage';
-import { InvoicesPage } from '../features/invoices/InvoicesPage';
-import { LoansPage } from '../features/loans/LoansPage';
-import { NotificationsPage } from '../features/notifications/NotificationsPage';
-import { AccountSettingsPage } from '../features/settings/AccountSettingsPage';
-import { TransactionsPage } from '../features/transactions/TransactionsPage';
+import { PublicLayout } from '../components/layout/PublicLayout';
+import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
+import { ROUTES } from './routes';
 
-export const router = createBrowserRouter([
-  { path: '/login', element: <LoginPage /> },
-  { path: '/register', element: <RegisterPage /> },
+const LoginPage = lazy(() =>
+  import('../features/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import('../features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+);
+const OnboardingPage = lazy(() =>
+  import('../features/businesses/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
+);
+const BusinessProfilePage = lazy(() =>
+  import('../features/businesses/BusinessProfilePage').then((m) => ({
+    default: m.BusinessProfilePage,
+  })),
+);
+const CounterpartiesPage = lazy(() =>
+  import('../features/customers-suppliers/CounterpartiesPage').then((m) => ({
+    default: m.CounterpartiesPage,
+  })),
+);
+const DashboardPage = lazy(() =>
+  import('../features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const DataSourcesPage = lazy(() =>
+  import('../features/data-sources/DataSourcesPage').then((m) => ({ default: m.DataSourcesPage })),
+);
+const CashFlowPage = lazy(() =>
+  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+    default: m.CashFlowPage,
+  })),
+);
+const CashflowRescuePage = lazy(() =>
+  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+    default: m.CashflowRescuePage,
+  })),
+);
+const CreditPassportPage = lazy(() =>
+  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+    default: m.CreditPassportPage,
+  })),
+);
+const DigitalTwinPage = lazy(() =>
+  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+    default: m.DigitalTwinPage,
+  })),
+);
+const FinancialHealthPage = lazy(() =>
+  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+    default: m.FinancialHealthPage,
+  })),
+);
+const LenderInvestigationPage = lazy(() =>
+  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+    default: m.LenderInvestigationPage,
+  })),
+);
+const StressRadarPage = lazy(() =>
+  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+    default: m.StressRadarPage,
+  })),
+);
+const InventoryPage = lazy(() =>
+  import('../features/inventory/InventoryPage').then((m) => ({ default: m.InventoryPage })),
+);
+const InvoicesPage = lazy(() =>
+  import('../features/invoices/InvoicesPage').then((m) => ({ default: m.InvoicesPage })),
+);
+const LoansPage = lazy(() =>
+  import('../features/loans/LoansPage').then((m) => ({ default: m.LoansPage })),
+);
+const NotificationsPage = lazy(() =>
+  import('../features/notifications/NotificationsPage').then((m) => ({
+    default: m.NotificationsPage,
+  })),
+);
+const AccountSettingsPage = lazy(() =>
+  import('../features/settings/AccountSettingsPage').then((m) => ({
+    default: m.AccountSettingsPage,
+  })),
+);
+const TransactionsPage = lazy(() =>
+  import('../features/transactions/TransactionsPage').then((m) => ({
+    default: m.TransactionsPage,
+  })),
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="rounded-xl border border-border bg-surface p-6 shadow-xs">
+      <LoadingSkeleton lines={5} />
+    </div>
+  );
+}
+
+function withSuspense(node: ReactNode) {
+  return <Suspense fallback={<RouteLoadingFallback />}>{node}</Suspense>;
+}
+
+export const appRoutes: RouteObject[] = [
+  // Public routes
+  {
+    element: <PublicLayout />,
+    children: [
+      { path: ROUTES.LOGIN, element: withSuspense(<LoginPage />) },
+      { path: ROUTES.REGISTER, element: withSuspense(<RegisterPage />) },
+    ],
+  },
+
+  // Protected application routes
   {
     element: <ProtectedRoute />,
     children: [
       {
-        path: '/',
+        path: ROUTES.HOME,
         element: <AppShell />,
         children: [
-          { index: true, element: <DashboardPage /> },
-          { path: 'business-profile', element: <BusinessProfilePage /> },
-          { path: 'transactions', element: <TransactionsPage /> },
-          { path: 'invoices', element: <InvoicesPage /> },
-          { path: 'counterparties', element: <CounterpartiesPage /> },
-          { path: 'inventory', element: <InventoryPage /> },
-          { path: 'loans', element: <LoansPage /> },
-          { path: 'data-sources', element: <DataSourcesPage /> },
-          { path: 'notifications', element: <NotificationsPage /> },
-          { path: 'settings', element: <AccountSettingsPage /> },
-          { path: 'intelligence/financial-health', element: <FinancialHealthPage /> },
-          { path: 'intelligence/cash-flow', element: <CashFlowPage /> },
-          { path: 'intelligence/credit-passport', element: <CreditPassportPage /> },
-          { path: 'intelligence/cashflow-rescue', element: <CashflowRescuePage /> },
-          { path: 'intelligence/stress-radar', element: <StressRadarPage /> },
-          { path: 'intelligence/digital-twin', element: <DigitalTwinPage /> },
-          { path: 'intelligence/lender-investigation', element: <LenderInvestigationPage /> },
-          { path: '*', element: <Navigate to="/" replace /> },
+          { index: true, element: <Navigate to={ROUTES.DASHBOARD} replace /> },
+          { path: 'dashboard', element: withSuspense(<DashboardPage />) },
+          { path: 'onboarding', element: withSuspense(<OnboardingPage />) },
+          { path: 'business-profile', element: withSuspense(<BusinessProfilePage />) },
+          { path: 'transactions', element: withSuspense(<TransactionsPage />) },
+          { path: 'invoices', element: withSuspense(<InvoicesPage />) },
+          {
+            path: 'customers',
+            element: withSuspense(<CounterpartiesPage key="customers" initialTab="customers" />),
+          },
+          {
+            path: 'suppliers',
+            element: withSuspense(<CounterpartiesPage key="suppliers" initialTab="suppliers" />),
+          },
+          { path: 'counterparties', element: withSuspense(<CounterpartiesPage />) },
+          { path: 'inventory', element: withSuspense(<InventoryPage />) },
+          { path: 'loans', element: withSuspense(<LoansPage />) },
+          { path: 'data-sources', element: withSuspense(<DataSourcesPage />) },
+          { path: 'notifications', element: withSuspense(<NotificationsPage />) },
+          { path: 'settings', element: withSuspense(<AccountSettingsPage />) },
+          { path: 'cashflow', element: withSuspense(<CashFlowPage />) },
+          { path: 'credit-passport', element: withSuspense(<CreditPassportPage />) },
+          {
+            path: 'intelligence/financial-health',
+            element: withSuspense(<FinancialHealthPage />),
+          },
+          { path: 'intelligence/cash-flow', element: withSuspense(<CashFlowPage />) },
+          {
+            path: 'intelligence/credit-passport',
+            element: withSuspense(<CreditPassportPage />),
+          },
+          {
+            path: 'intelligence/cashflow-rescue',
+            element: withSuspense(<CashflowRescuePage />),
+          },
+          { path: 'intelligence/stress-radar', element: withSuspense(<StressRadarPage />) },
+          { path: 'intelligence/digital-twin', element: withSuspense(<DigitalTwinPage />) },
+          {
+            path: 'intelligence/lender-investigation',
+            element: withSuspense(<LenderInvestigationPage />),
+          },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],
   },
-]);
+
+  // Top-level unknown route fallback
+  {
+    path: '*',
+    element: (
+      <PublicLayout>
+        <NotFoundPage />
+      </PublicLayout>
+    ),
+  },
+];
+
+export const router = createBrowserRouter(appRoutes);
