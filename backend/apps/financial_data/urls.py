@@ -2,6 +2,15 @@
 
 from django.urls import path
 
+from apps.financial_data.import_views import (
+    ImportConfirmView,
+    ImportDetailView,
+    ImportHistoryListView,
+    ImportMappingView,
+    ImportPreviewView,
+    ImportUploadView,
+    ImportValidateView,
+)
 from apps.financial_data.views import (
     DataSourceDetailView,
     DataSourceListCreateView,
@@ -18,7 +27,18 @@ app_name = "financial_data"
 
 urlpatterns = [
     path("data-sources/", DataSourceListCreateView.as_view(), name="data-source-list-create"),
-    path("data-sources/<uuid:source_id>/", DataSourceDetailView.as_view(), name="data-source-detail"),
+    path(
+        "data-sources/<uuid:source_id>/", DataSourceDetailView.as_view(), name="data-source-detail"
+    ),
+    path("imports/", ImportHistoryListView.as_view(), name="import-history-list"),
+    path("imports/upload/", ImportUploadView.as_view(), name="import-upload"),
+    path("imports/<uuid:import_id>/", ImportDetailView.as_view(), name="import-detail"),
+    path("imports/<uuid:import_id>/mapping/", ImportMappingView.as_view(), name="import-mapping"),
+    path(
+        "imports/<uuid:import_id>/validate/", ImportValidateView.as_view(), name="import-validate"
+    ),
+    path("imports/<uuid:import_id>/preview/", ImportPreviewView.as_view(), name="import-preview"),
+    path("imports/<uuid:import_id>/confirm/", ImportConfirmView.as_view(), name="import-confirm"),
     path("transactions/", TransactionListCreateView.as_view(), name="transaction-list-create"),
     path("transactions/<uuid:tx_id>/", TransactionDetailView.as_view(), name="transaction-detail"),
     path("inventory/", InventoryItemListCreateView.as_view(), name="inventory-list-create"),

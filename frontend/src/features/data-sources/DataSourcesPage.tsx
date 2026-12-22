@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Database, Info, Plus } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Database, History, Plus, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { listImportHistory, type ImportHistoryItem } from '../../api/imports';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -9,6 +11,7 @@ import { FormField, INPUT_CLASSES } from '../../components/ui/FormField';
 import { Modal } from '../../components/ui/Modal';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge, toneForStatus } from '../../components/ui/StatusBadge';
+import { useAuth } from '../../hooks/useAuth';
 import { useBusiness } from '../../hooks/useBusiness';
 import { useBusinessMutations, useDataSourcesQuery } from '../../hooks/useQueries';
 import {
@@ -17,12 +20,19 @@ import {
   type FinancialDataSource,
 } from '../../types/api';
 import { formatEnumLabel, formatTimestamp } from '../../utils/format';
+import { FinancialImportWizard } from './FinancialImportWizard';
+
+type Tab = 'import' | 'history' | 'metadata';
 
 export function DataSourcesPage() {
   const { t, i18n } = useTranslation();
-  const { selectedBusinessId } = useBusiness();
+  const queryClient = useQueryClient();
+  const { isDemoMode } = useAuth();
+  const { selectedBusiness, selectedBusinessId } = useBusiness();
+  const [tab, setTab] = useState<Tab>('import');
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
+  const [selectedHistory, setSelectedHistory] = useState<ImportHistoryItem | null>(null);
 
   const [sourceType, setSourceType] = useState<DataSourceType>('BANK_STATEMENT');
   const [filename, setFilename] = useState('');
@@ -32,6 +42,12 @@ export function DataSourcesPage() {
   const [periodEnd, setPeriodEnd] = useState('');
 
   const dsQuery = useDataSourcesQuery(selectedBusinessId, page);
+  const historyQuery = useQuery({
+    queryKey: ['business', selectedBusinessId, 'imports', isDemoMode ? 'demo' : 'live'],
+    queryFn: ({ signal }) =>
+      isDemoMode ? Promise.resolve([]) : listImportHistory(selectedBusinessId!, signal),
+    enabled: Boolean(selectedBusinessId),
+  });
   const { createDataSource } = useBusinessMutations(selectedBusinessId);
 
   if (!selectedBusinessId) {
@@ -59,6 +75,46 @@ export function DataSourcesPage() {
     setStorageRef('');
     setPeriodLabel('');
   };
+
+  const handleImportComplete = () => {
+    void queryClient.invalidateQueries({ queryKey: ['business', selectedBusinessId, 'imports'] });
+    void queryClient.invalidateQueries({
+      queryKey: ['business', selectedBusinessId, 'transactions'],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ['business', selectedBusinessId, 'data-sources'],
+    });
+  };
+
+  const historyColumns: FinancialColumn<ImportHistoryItem>[] = [
+    { key: 'file', header: 'Filename', render: (h) => <span className="font-medium">{h.filename}</span> },
+    { key: 'type', header: 'Source Type', render: (h) => <span>{formatEnumLabel(h.source_type)}</span> },
+    {
+      key: 'rows',
+      header: 'Rows (Total / Imported / Failed)',
+      align: 'right',
+      render: (h) => (
+        <span className="font-mono text-ink-muted">
+          {h.total_rows} / <span className="text-positive">{h.imported_count}</span> /{' '}
+          <span className={h.failed_count > 0 ? 'text-danger' : ''}>{h.failed_count}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (h) => (
+        <StatusBadge tone={toneForStatus(h.processing_status)}>
+          {formatEnumLabel(h.processing_status)}
+        </StatusBadge>
+      ),
+    },
+    {
+      key: 'date',
+      header: 'Uploaded At',
+      render: (h) => <span className="text-ink-subtle">{formatTimestamp(h.uploaded_at, i18n.language)}</span>,
+    },
+  ];
 
   const columns: FinancialColumn<FinancialDataSource>[] = [
     { key: 'filename', header: 'Filename', render: (ds) => <span className="font-medium">{ds.original_filename}</span> },
@@ -96,36 +152,117 @@ export function DataSourcesPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title={t('records.dataSources.title')}
-        subtitle={t('records.dataSources.subtitle')}
+        title="Financial Data Import & Sources"
+        subtitle="Upload CSV or Excel (.xlsx) transaction files with mapping, normalization, validation, and duplicate review."
         actions={
-          <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
-            <Plus className="h-4 w-4" />
-            {t('records.dataSources.add')}
-          </Button>
+          tab === 'metadata' ? (
+            <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+              <Plus className="h-4 w-4" />
+              {t('records.dataSources.add')}
+            </Button>
+          ) : undefined
         }
       />
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-brand/25 bg-brand-soft/50 px-4 py-3 text-xs text-brand">
-        <Info className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>
-          Phase 3 registers private document metadata only (`file_storage_ref` rejects public URLs).
-          Multipart binary file ingestion and OCR parsing arrive in Phase 4.
-        </p>
+      <div className="flex flex-wrap gap-2 border-b border-border pb-3">
+        <Button
+          variant={tab === 'import' ? 'primary' : 'secondary'}
+          size="sm"
+          onClick={() => setTab('import')}
+        >
+          <Upload className="h-3.5 w-3.5" />
+          Import CSV / Excel
+        </Button>
+        <Button
+          variant={tab === 'history' ? 'primary' : 'secondary'}
+          size="sm"
+          onClick={() => setTab('history')}
+        >
+          <History className="h-3.5 w-3.5" />
+          Import History ({historyQuery.data?.length ?? 0})
+        </Button>
+        <Button
+          variant={tab === 'metadata' ? 'primary' : 'secondary'}
+          size="sm"
+          onClick={() => setTab('metadata')}
+        >
+          <Database className="h-3.5 w-3.5" />
+          Registered Metadata
+        </Button>
       </div>
 
-      <FinancialTable
-        columns={columns}
-        rows={dsQuery.data?.items ?? []}
-        rowKey={(d) => d.id}
-        isLoading={dsQuery.isLoading}
-        error={dsQuery.error}
-        onRetry={() => void dsQuery.refetch()}
-        pagination={dsQuery.data?.pagination}
-        onPageChange={setPage}
-        emptyTitle="No data sources registered"
-        emptyBody="Register metadata references for bank statements, sales logs, or invoice archives."
-      />
+      {tab === 'import' && (
+        <FinancialImportWizard
+          businessId={selectedBusinessId}
+          currency={selectedBusiness?.preferred_currency || 'INR'}
+          onImportComplete={handleImportComplete}
+        />
+      )}
+
+      {tab === 'history' && (
+        <FinancialTable
+          columns={historyColumns}
+          rows={historyQuery.data ?? []}
+          rowKey={(h) => h.id}
+          isLoading={historyQuery.isLoading}
+          error={historyQuery.error as Error | null}
+          onRetry={() => void historyQuery.refetch()}
+          onRowClick={(item) => setSelectedHistory(item)}
+          emptyTitle="No import batches yet"
+          emptyBody="Upload a CSV or Excel file to see import history and row-level summaries here."
+        />
+      )}
+
+      {tab === 'metadata' && (
+        <FinancialTable
+          columns={columns}
+          rows={dsQuery.data?.items ?? []}
+          rowKey={(d) => d.id}
+          isLoading={dsQuery.isLoading}
+          error={dsQuery.error}
+          onRetry={() => void dsQuery.refetch()}
+          pagination={dsQuery.data?.pagination}
+          onPageChange={setPage}
+          emptyTitle="No data sources registered"
+          emptyBody="Register metadata references for bank statements, sales logs, or invoice archives."
+        />
+      )}
+
+      <Modal
+        open={Boolean(selectedHistory)}
+        onClose={() => setSelectedHistory(null)}
+        title={selectedHistory?.filename || 'Import Details'}
+      >
+        {selectedHistory && (
+          <dl className="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <dt className="text-ink-subtle">Source Type</dt>
+              <dd className="font-medium text-ink">
+                {formatEnumLabel(selectedHistory.source_type)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-subtle">Status</dt>
+              <dd className="mt-0.5">
+                <StatusBadge tone={toneForStatus(selectedHistory.processing_status)}>
+                  {formatEnumLabel(selectedHistory.processing_status)}
+                </StatusBadge>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-subtle">Total Rows</dt>
+              <dd className="font-mono text-ink">{selectedHistory.total_rows}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-subtle">Imported / Skipped / Failed</dt>
+              <dd className="font-mono text-ink">
+                {selectedHistory.imported_count} / {selectedHistory.skipped_count} /{' '}
+                {selectedHistory.failed_count}
+              </dd>
+            </div>
+          </dl>
+        )}
+      </Modal>
 
       <Modal
         open={modalOpen}

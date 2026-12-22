@@ -22,6 +22,18 @@ export const API_ENDPOINTS = {
     transactionDetail: (businessId: string, txId: string) =>
       `/businesses/${segment(businessId)}/transactions/${segment(txId)}/`,
     dataSources: (businessId: string) => `/businesses/${segment(businessId)}/data-sources/`,
+    imports: (businessId: string) => `/businesses/${segment(businessId)}/imports/`,
+    importUpload: (businessId: string) => `/businesses/${segment(businessId)}/imports/upload/`,
+    importDetail: (businessId: string, importId: string) =>
+      `/businesses/${segment(businessId)}/imports/${segment(importId)}/`,
+    importMapping: (businessId: string, importId: string) =>
+      `/businesses/${segment(businessId)}/imports/${segment(importId)}/mapping/`,
+    importValidate: (businessId: string, importId: string) =>
+      `/businesses/${segment(businessId)}/imports/${segment(importId)}/validate/`,
+    importPreview: (businessId: string, importId: string) =>
+      `/businesses/${segment(businessId)}/imports/${segment(importId)}/preview/`,
+    importConfirm: (businessId: string, importId: string) =>
+      `/businesses/${segment(businessId)}/imports/${segment(importId)}/confirm/`,
     inventory: (businessId: string) => `/businesses/${segment(businessId)}/inventory/`,
     inventoryDetail: (businessId: string, itemId: string) =>
       `/businesses/${segment(businessId)}/inventory/${segment(itemId)}/`,

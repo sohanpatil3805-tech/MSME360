@@ -7,6 +7,7 @@ django-cors-headers>=4.4,<5.0
 psycopg[binary]>=3.2,<4.0
 python-dotenv>=1.0,<2.0
 argon2-cffi>=23.1,<26.0
+openpyxl>=3.1,<4.0
 
 # Planned additions (introduce only in the phase that needs them):
-# - Phase 3: celery, redis, openpyxl, Pillow, django-storages[s3]
+# - Phase 23: OCR / PDF extraction dependencies
