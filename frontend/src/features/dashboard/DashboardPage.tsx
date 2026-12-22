@@ -40,10 +40,8 @@ import { StatusBadge, toneForStatus } from '../../components/ui/StatusBadge';
 import { useAuth } from '../../hooks/useAuth';
 import { useBusiness } from '../../hooks/useBusiness';
 import {
-  useCustomersQuery,
   useFinancialHealthQuery,
   useInventoryQuery,
-  useInvoicesQuery,
   useNotificationsQuery,
   useTransactionsQuery,
 } from '../../hooks/useQueries';
@@ -51,14 +49,11 @@ import { formatCurrencyFull, parseDecimalDisplay } from '../../utils/currency';
 import { formatDate, formatEnumLabel, formatTimestamp } from '../../utils/format';
 import { categoryTone } from '../financial-health/helpers';
 import {
-  buildExpenseBreakdown,
-  buildInvoiceStatusDistribution,
-  buildLedgerMetrics,
-  buildMonthlyTransactionSeries,
-  buildPayablesSummary,
-  buildReceivablesSummary,
-  filterTransactionsByPeriod,
-} from './adapters';
+  EMPTY_INVOICE_TOTALS,
+  EMPTY_LEDGER_TOTALS,
+  useInvoiceTotals,
+  useLedgerTotals,
+} from './useDashboardTotals';
 
 interface ShellContext {
   openCreateBusiness: () => void;
@@ -78,9 +73,10 @@ export function DashboardPage() {
   } = useBusiness();
   const [period, setPeriod] = useState<ReportingPeriod>('all');
 
-  const txQuery = useTransactionsQuery(selectedBusinessId, { page: 1, page_size: 100 });
-  const invQuery = useInvoicesQuery(selectedBusinessId, { page: 1, page_size: 100 });
-  const custQuery = useCustomersQuery(selectedBusinessId);
+  const ledgerQuery = useLedgerTotals(selectedBusinessId, period);
+  const invQuery = useInvoiceTotals(selectedBusinessId);
+  // only the rows shown under recent activity, the totals do not depend on this list
+  const recentTxQuery = useTransactionsQuery(selectedBusinessId, { page: 1, page_size: 5 });
   const inventoryQuery = useInventoryQuery(selectedBusinessId, 1);
   const notifQuery = useNotificationsQuery({ page: 1 });
   const healthQuery = useFinancialHealthQuery(selectedBusinessId);
@@ -89,41 +85,14 @@ export function DashboardPage() {
     c.score === null ? [] : [{ dimension: c.title, score: c.score }],
   );
 
-  const transactions = useMemo(() => txQuery.data?.items ?? [], [txQuery.data]);
-  const invoices = useMemo(() => invQuery.data?.items ?? [], [invQuery.data]);
-  const customers = useMemo(() => custQuery.data ?? [], [custQuery.data]);
+  const recentTransactions = recentTxQuery.data?.items ?? [];
   const inventoryItems = useMemo(() => inventoryQuery.data?.items ?? [], [inventoryQuery.data]);
   const notifications = useMemo(() => notifQuery.data?.items ?? [], [notifQuery.data]);
 
-  const filteredTransactions = useMemo(
-    () => filterTransactionsByPeriod(transactions, period),
-    [transactions, period],
-  );
-
-  const ledgerMetrics = useMemo(
-    () => buildLedgerMetrics(filteredTransactions),
-    [filteredTransactions],
-  );
-  const expenseBreakdown = useMemo(
-    () => buildExpenseBreakdown(filteredTransactions),
-    [filteredTransactions],
-  );
-  const monthlySeries = useMemo(
-    () => buildMonthlyTransactionSeries(filteredTransactions),
-    [filteredTransactions],
-  );
-  const receivablesSummary = useMemo(
-    () => buildReceivablesSummary(invoices, customers),
-    [invoices, customers],
-  );
-  const payablesSummary = useMemo(() => buildPayablesSummary(invoices), [invoices]);
-  const invoiceStatusSeries = useMemo(
-    () => buildInvoiceStatusDistribution(invoices),
-    [invoices],
-  );
-
-  const hasTransactions = filteredTransactions.length > 0;
-  const hasInvoices = invoices.length > 0;
+  const ledger = ledgerQuery.data ?? EMPTY_LEDGER_TOTALS;
+  const invoiceTotals = invQuery.data ?? EMPTY_INVOICE_TOTALS;
+  const hasTransactions = ledger.transactionCount > 0;
+  const hasInvoices = invoiceTotals.invoiceCount > 0;
   const currency = selectedBusiness?.preferred_currency || 'INR';
 
   const dataAvailability =
@@ -140,23 +109,27 @@ export function DashboardPage() {
         parseDecimalDisplay(item.reorder_threshold),
   ).length;
 
-  const overdueInvoicesCount = invoices.filter((inv) => inv.payment_status === 'OVERDUE').length;
+  const overdueInvoicesCount = invoiceTotals.overdueInvoiceCount;
 
   const primaryError =
-    txQuery.error || invQuery.error || custQuery.error || inventoryQuery.error || notifQuery.error;
+    ledgerQuery.error ||
+    invQuery.error ||
+    recentTxQuery.error ||
+    inventoryQuery.error ||
+    notifQuery.error;
 
   const isRefreshing =
-    txQuery.isFetching ||
+    ledgerQuery.isFetching ||
     invQuery.isFetching ||
-    custQuery.isFetching ||
+    recentTxQuery.isFetching ||
     inventoryQuery.isFetching ||
     notifQuery.isFetching;
 
   const handleRefreshAll = () => {
     void Promise.all([
-      txQuery.refetch(),
+      ledgerQuery.refetch(),
       invQuery.refetch(),
-      custQuery.refetch(),
+      recentTxQuery.refetch(),
       inventoryQuery.refetch(),
       notifQuery.refetch(),
     ]);
@@ -258,57 +231,57 @@ export function DashboardPage() {
         <MetricCard
           label={t('dashboard.kpis.revenue')}
           value={
-            hasTransactions ? formatCurrencyFull(ledgerMetrics.totalRevenue, currency) : '—'
+            hasTransactions ? formatCurrencyFull(ledger.totalRevenue, currency) : '—'
           }
           sublabel={
             hasTransactions
-              ? `${filteredTransactions.length} loaded ledger rows`
+              ? `${ledger.transactionCount} transactions, ${t(`dashboard.period.${period}`)}`
               : 'No transactions recorded yet'
           }
           icon={<ArrowUpRight className="h-4 w-4" />}
           tone="positive"
-          tooltip="Sum of recorded operating credit transactions in the loaded window. Server-side aggregates are planned for the analytics API."
-          isLoading={txQuery.isLoading}
-          error={txQuery.error}
-          onRetry={() => void txQuery.refetch()}
+          tooltip="Sum of all operating credit transactions in the selected period. The Credit Passport covers the last 12 complete months, so its total can differ."
+          isLoading={ledgerQuery.isLoading}
+          error={ledgerQuery.error}
+          onRetry={() => void ledgerQuery.refetch()}
           href="/transactions"
         />
 
         <MetricCard
           label={t('dashboard.kpis.expenses')}
           value={
-            hasTransactions ? formatCurrencyFull(ledgerMetrics.totalExpenses, currency) : '—'
+            hasTransactions ? formatCurrencyFull(ledger.totalExpenses, currency) : '—'
           }
           sublabel={
             hasTransactions ? 'Recorded operating debits' : 'No transactions recorded yet'
           }
           icon={<ArrowDownRight className="h-4 w-4" />}
           tone="warn"
-          tooltip="Sum of recorded operating debit transactions in the loaded window."
-          isLoading={txQuery.isLoading}
-          error={txQuery.error}
-          onRetry={() => void txQuery.refetch()}
+          tooltip="Sum of all operating debit transactions in the selected period, including loan repayments."
+          isLoading={ledgerQuery.isLoading}
+          error={ledgerQuery.error}
+          onRetry={() => void ledgerQuery.refetch()}
           href="/transactions"
         />
 
         <MetricCard
           label={t('dashboard.kpis.netProfit')}
-          value={hasTransactions ? formatCurrencyFull(ledgerMetrics.netProfit, currency) : '—'}
+          value={hasTransactions ? formatCurrencyFull(ledger.netProfit, currency) : '—'}
           deltaLabel={
             hasTransactions
-              ? ledgerMetrics.netProfit >= 0
-                ? 'Operating surplus (loaded ledger)'
-                : 'Operating deficit (loaded ledger)'
+              ? ledger.netProfit >= 0
+                ? 'Operating surplus'
+                : 'Operating deficit'
               : undefined
           }
-          deltaTone={ledgerMetrics.netProfit >= 0 ? 'positive' : 'danger'}
+          deltaTone={ledger.netProfit >= 0 ? 'positive' : 'danger'}
           sublabel={!hasTransactions ? 'No transactions recorded yet' : undefined}
           icon={<TrendingUp className="h-4 w-4" />}
-          tone={hasTransactions ? (ledgerMetrics.netProfit >= 0 ? 'ok' : 'danger') : 'neutral'}
-          tooltip="Calculated as loaded operating revenue minus loaded operating expenses. Not an audited P&L statement."
-          isLoading={txQuery.isLoading}
-          error={txQuery.error}
-          onRetry={() => void txQuery.refetch()}
+          tone={hasTransactions ? (ledger.netProfit >= 0 ? 'ok' : 'danger') : 'neutral'}
+          tooltip="Total revenue minus total expenses for the selected period. Not an audited P&L statement."
+          isLoading={ledgerQuery.isLoading}
+          error={ledgerQuery.error}
+          onRetry={() => void ledgerQuery.refetch()}
           href="/transactions"
         />
 
@@ -325,15 +298,15 @@ export function DashboardPage() {
         <MetricCard
           label={t('dashboard.kpis.outstandingReceivables')}
           value={
-            hasInvoices ? formatCurrencyFull(receivablesSummary.outstandingTotal, currency) : '—'
+            hasInvoices ? formatCurrencyFull(invoiceTotals.receivables, currency) : '—'
           }
           sublabel={
             hasInvoices
-              ? `${receivablesSummary.openReceivablesCount} open customer invoices`
+              ? `${invoiceTotals.openReceivablesCount} open customer invoices`
               : 'No customer invoices recorded'
           }
           icon={<FileWarning className="h-4 w-4" />}
-          tone={receivablesSummary.outstandingTotal > 0 ? 'brand' : 'ok'}
+          tone={invoiceTotals.receivables > 0 ? 'brand' : 'ok'}
           tooltip="Total unpaid balance across active customer invoices."
           isLoading={invQuery.isLoading}
           error={invQuery.error}
@@ -344,15 +317,15 @@ export function DashboardPage() {
         <MetricCard
           label={t('dashboard.kpis.outstandingPayables')}
           value={
-            hasInvoices ? formatCurrencyFull(payablesSummary.outstandingTotal, currency) : '—'
+            hasInvoices ? formatCurrencyFull(invoiceTotals.payables, currency) : '—'
           }
           sublabel={
             hasInvoices
-              ? `${payablesSummary.openPayablesCount} open supplier invoices`
+              ? `${invoiceTotals.openPayablesCount} open supplier invoices`
               : 'No supplier invoices recorded'
           }
           icon={<Receipt className="h-4 w-4" />}
-          tone={payablesSummary.outstandingTotal > 0 ? 'warn' : 'ok'}
+          tone={invoiceTotals.payables > 0 ? 'warn' : 'ok'}
           tooltip="Total unpaid balance across active supplier invoices."
           isLoading={invQuery.isLoading}
           error={invQuery.error}
@@ -370,17 +343,14 @@ export function DashboardPage() {
           <ChartCard
             title={t('dashboard.charts.revVsExpTitle')}
             subtitle={t('dashboard.charts.revVsExpSub')}
-            badge={
-              hasTransactions ? <StatusBadge tone="brand">Loaded Ledger</StatusBadge> : undefined
-            }
-            isLoading={txQuery.isLoading}
-            error={txQuery.error}
-            onRetry={() => void txQuery.refetch()}
-            isEmpty={monthlySeries.revenueVsExpenses.length === 0}
+            isLoading={ledgerQuery.isLoading}
+            error={ledgerQuery.error}
+            onRetry={() => void ledgerQuery.refetch()}
+            isEmpty={ledger.revenueVsExpenses.length === 0}
             emptyTitle="No monthly transaction history yet"
             emptyBody="Add debit and credit transactions to plot monthly revenue versus expenses."
           >
-            <RevenueVsExpensesChart data={monthlySeries.revenueVsExpenses} currency={currency} />
+            <RevenueVsExpensesChart data={ledger.revenueVsExpenses} currency={currency} />
           </ChartCard>
         </div>
 
@@ -391,19 +361,19 @@ export function DashboardPage() {
                 {t('dashboard.panels.cashSummary')}
               </h3>
               <p className="mt-0.5 text-xs text-ink-subtle">
-                Totals across {filteredTransactions.length} loaded transactions
+                Totals across {ledger.transactionCount} transactions
               </p>
             </div>
           </CardHeader>
           <CardBody className="flex flex-1 flex-col justify-between space-y-4">
-            {txQuery.isLoading ? (
+            {ledgerQuery.isLoading ? (
               <LoadingSkeleton lines={4} />
             ) : (
               <div className="space-y-3">
                 <div className="flex items-center justify-between rounded-lg border border-border bg-canvas/70 px-3.5 py-2.5">
                   <span className="text-xs text-ink-muted">Total Cash Inflows</span>
                   <CurrencyDisplay
-                    amount={hasTransactions ? ledgerMetrics.totalInflow : null}
+                    amount={hasTransactions ? ledger.totalInflow : null}
                     currency={currency}
                     className="text-xs font-semibold text-positive"
                   />
@@ -411,7 +381,7 @@ export function DashboardPage() {
                 <div className="flex items-center justify-between rounded-lg border border-border bg-canvas/70 px-3.5 py-2.5">
                   <span className="text-xs text-ink-muted">Total Cash Outflows</span>
                   <CurrencyDisplay
-                    amount={hasTransactions ? ledgerMetrics.totalOutflow : null}
+                    amount={hasTransactions ? ledger.totalOutflow : null}
                     currency={currency}
                     className="text-xs font-semibold text-danger"
                   />
@@ -419,7 +389,7 @@ export function DashboardPage() {
                 <div className="flex items-center justify-between rounded-lg border border-border bg-brand-soft/40 px-3.5 py-2.5">
                   <span className="text-xs font-semibold text-ink">Net Period Cash Flow</span>
                   <CurrencyDisplay
-                    amount={hasTransactions ? ledgerMetrics.netCashFlow : null}
+                    amount={hasTransactions ? ledger.netCashFlow : null}
                     currency={currency}
                     className="text-xs font-bold text-ink"
                   />
@@ -440,27 +410,27 @@ export function DashboardPage() {
         <ChartCard
           title={t('dashboard.charts.cashFlowTitle')}
           subtitle={t('dashboard.charts.cashFlowSub')}
-          isLoading={txQuery.isLoading}
-          error={txQuery.error}
-          onRetry={() => void txQuery.refetch()}
-          isEmpty={monthlySeries.cashFlow.length === 0}
+          isLoading={ledgerQuery.isLoading}
+          error={ledgerQuery.error}
+          onRetry={() => void ledgerQuery.refetch()}
+          isEmpty={ledger.cashFlow.length === 0}
           emptyTitle="No cash movements recorded"
           emptyBody="Record credit inflows and debit outflows to inspect monthly cash flow."
         >
-          <CashInflowOutflowChart data={monthlySeries.cashFlow} currency={currency} />
+          <CashInflowOutflowChart data={ledger.cashFlow} currency={currency} />
         </ChartCard>
 
         <ChartCard
           title={t('dashboard.charts.expenseBreakdownTitle')}
           subtitle={t('dashboard.charts.expenseBreakdownSub')}
-          isLoading={txQuery.isLoading}
-          error={txQuery.error}
-          onRetry={() => void txQuery.refetch()}
-          isEmpty={expenseBreakdown.length === 0}
+          isLoading={ledgerQuery.isLoading}
+          error={ledgerQuery.error}
+          onRetry={() => void ledgerQuery.refetch()}
+          isEmpty={ledger.expenseBreakdown.length === 0}
           emptyTitle="No expense records yet"
           emptyBody="Categorized debit transactions will populate your operating expense breakdown."
         >
-          <ExpenseBreakdownChart data={expenseBreakdown} currency={currency} />
+          <ExpenseBreakdownChart data={ledger.expenseBreakdown} currency={currency} />
         </ChartCard>
       </section>
 
@@ -472,11 +442,11 @@ export function DashboardPage() {
           isLoading={invQuery.isLoading}
           error={invQuery.error}
           onRetry={() => void invQuery.refetch()}
-          isEmpty={invoices.filter((i) => i.payment_status !== 'CANCELLED').length === 0}
+          isEmpty={!hasInvoices}
           emptyTitle="No active invoices recorded"
           emptyBody="Create customer or supplier invoices to track payment status distribution."
         >
-          <InvoicePaymentStatusChart data={invoiceStatusSeries} currency={currency} />
+          <InvoicePaymentStatusChart data={invoiceTotals.statusSeries} currency={currency} />
         </ChartCard>
 
         <ChartCard
@@ -485,25 +455,25 @@ export function DashboardPage() {
           isLoading={invQuery.isLoading}
           error={invQuery.error}
           onRetry={() => void invQuery.refetch()}
-          isEmpty={receivablesSummary.openReceivablesCount === 0}
+          isEmpty={invoiceTotals.openReceivablesCount === 0}
           emptyTitle="No open customer receivables"
           emptyBody="Unpaid or partially paid customer invoices appear here bucketed by due date."
         >
-          <ReceivablesAgeingChart data={receivablesSummary.ageingSeries} currency={currency} />
+          <ReceivablesAgeingChart data={invoiceTotals.ageing} currency={currency} />
         </ChartCard>
 
         <ChartCard
           title={t('dashboard.charts.exposureTitle')}
           subtitle={t('dashboard.charts.exposureSub')}
-          isLoading={invQuery.isLoading || custQuery.isLoading}
-          error={invQuery.error || custQuery.error}
+          isLoading={invQuery.isLoading}
+          error={invQuery.error}
           onRetry={() => void invQuery.refetch()}
-          isEmpty={receivablesSummary.exposureSeries.length === 0}
+          isEmpty={invoiceTotals.exposure.length === 0}
           emptyTitle="No outstanding customer exposure"
           emptyBody="Link customer invoices to customers to inspect concentration and exposure."
         >
           <CustomerExposureChart
-            data={receivablesSummary.exposureSeries}
+            data={invoiceTotals.exposure}
             currency={currency}
             onSelectCustomer={(customerId) => navigate(`/invoices?customer=${customerId}`)}
           />
@@ -525,11 +495,11 @@ export function DashboardPage() {
             </Link>
           </CardHeader>
           <CardBody>
-            {txQuery.isLoading ? (
+            {recentTxQuery.isLoading ? (
               <LoadingSkeleton lines={5} />
-            ) : txQuery.error ? (
-              <ErrorState error={txQuery.error} onRetry={() => void txQuery.refetch()} />
-            ) : transactions.length === 0 ? (
+            ) : recentTxQuery.error ? (
+              <ErrorState error={recentTxQuery.error} onRetry={() => void recentTxQuery.refetch()} />
+            ) : recentTransactions.length === 0 ? (
               <EmptyState
                 icon={<Activity className="h-5 w-5" />}
                 title="No recent transactions"
@@ -537,7 +507,7 @@ export function DashboardPage() {
               />
             ) : (
               <div className="divide-y divide-border/70">
-                {transactions.slice(0, 5).map((tx) => (
+                {recentTransactions.slice(0, 5).map((tx) => (
                   <div key={tx.id} className="flex items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
                       <p className="truncate text-xs font-medium text-ink">
@@ -669,12 +639,12 @@ export function DashboardPage() {
             href="/intelligence/financial-health"
           />
           <MetricCard
-            label={t('dashboard.kpis.creditScore')}
+            label={t('nav.creditPassport')}
             icon={<CreditCard className="h-4 w-4" />}
-            tone="neutral"
-            isPendingIntelligence
-            pendingText={t('dashboard.kpis.pendingIntelligence')}
-            sublabel="Explainable weighted readiness factors"
+            tone={health ? 'brand' : 'neutral'}
+            isLoading={healthQuery.isLoading}
+            value={!health ? 'N/A' : health.status === 'READY' ? 'Ready' : 'Needs data'}
+            sublabel="Profile and evidence. Not a credit rating"
             href="/intelligence/credit-passport"
           />
         </div>

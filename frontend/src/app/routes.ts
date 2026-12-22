@@ -217,7 +217,6 @@ export const NAV_GROUPS: NavGroup[] = [
         to: ROUTES.CREDIT_PASSPORT,
         labelKey: 'nav.creditPassport',
         icon: ShieldCheck,
-        comingSoon: true,
         matchPaths: [ROUTES.CREDIT_PASSPORT, ROUTES.INTELLIGENCE_CREDIT_PASSPORT],
       },
       { to: ROUTES.INTELLIGENCE_FINANCIAL_HEALTH, labelKey: 'nav.financialHealth', icon: HeartPulse },

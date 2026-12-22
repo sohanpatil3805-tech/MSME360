@@ -26,6 +26,7 @@ import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge, type StatusTone } from '../../components/ui/StatusBadge';
 import { SummaryStatStrip } from '../../components/ui/SummaryStatStrip';
+import { toExpenseBreakdown } from '../dashboard/adapters';
 import { useBusiness } from '../../hooks/useBusiness';
 import { formatCurrencyFull, parseDecimalDisplay } from '../../utils/currency';
 import { formatEnumLabel } from '../../utils/format';
@@ -100,12 +101,14 @@ export function AnalyticsPage() {
     expenses: parseDecimalDisplay(p.expenses),
   }));
 
-  const expCats = (expQuery.data?.categories ?? []).slice(0, 7).map((c) => ({
-    category: c.category,
-    amount: parseDecimalDisplay(c.amount),
-    count: c.count,
-    sharePercent: c.share_percent,
-  }));
+  const expCats = toExpenseBreakdown(expQuery.data?.categories ?? []);
+
+  function averageNote(amount: string | undefined, growth: number | null | undefined) {
+    const months = ov?.average_months ?? 0;
+    const average = `Average ${formatCurrencyFull(amount ?? 0, currency)} per month over ${months} ${months === 1 ? 'month' : 'months'}`;
+    if (growth == null) return average;
+    return `${average}. ${growth > 0 ? '+' : ''}${growth}% vs prior period`;
+  }
 
   const rf = revForecastQuery.data;
   const cf = cfForecastQuery.data;
@@ -160,19 +163,13 @@ export function AnalyticsPage() {
             {
               label: 'Total Revenue',
               value: formatCurrencyFull(ov?.total_revenue ?? 0, currency),
-              sublabel:
-                ov?.revenue_growth_percent != null
-                  ? `${ov.revenue_growth_percent > 0 ? '+' : ''}${ov.revenue_growth_percent}% vs prior period`
-                  : `Avg/mo: ${formatCurrencyFull(ov?.avg_monthly_revenue ?? 0, currency)}`,
+              sublabel: averageNote(ov?.avg_monthly_revenue, ov?.revenue_growth_percent),
               tone: 'positive',
             },
             {
               label: 'Total Expenses',
               value: formatCurrencyFull(ov?.total_expenses ?? 0, currency),
-              sublabel:
-                ov?.expense_growth_percent != null
-                  ? `${ov.expense_growth_percent > 0 ? '+' : ''}${ov.expense_growth_percent}% vs prior period`
-                  : `Avg/mo: ${formatCurrencyFull(ov?.avg_monthly_expenses ?? 0, currency)}`,
+              sublabel: averageNote(ov?.avg_monthly_expenses, ov?.expense_growth_percent),
               tone: 'warn',
             },
             {
@@ -197,13 +194,13 @@ export function AnalyticsPage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChartCard
           title="Revenue vs Expenses Trend"
-          subtitle="Monthly actuals from recorded operating transactions"
+          subtitle={`${formatEnumLabel(ov?.granularity ?? 'monthly')} actuals from recorded operating transactions`}
           isLoading={ovQuery.isLoading}
           error={ovQuery.error as Error | null}
           onRetry={() => void ovQuery.refetch()}
           isEmpty={revVsExpSeries.length === 0}
           emptyTitle="No historical data in selected period"
-          emptyBody="Record transactions to analyze monthly revenue and expense trends."
+          emptyBody="Record transactions to analyze revenue and expense trends."
         >
           <RevenueVsExpensesChart data={revVsExpSeries} currency={currency} />
         </ChartCard>

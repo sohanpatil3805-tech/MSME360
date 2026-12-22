@@ -61,6 +61,7 @@ function setupAuthenticated() {
     currency: 'INR',
     period: 'all',
     inflows: [{ category: 'SALES_REVENUE', amount: '4500000.00', count: 35, share_percent: 100 }],
+    expenses: [{ category: 'RENT', amount: '2900000.00', count: 12, share_percent: 100 }],
     outflows: [{ category: 'SALARIES_AND_PAYROLL', amount: '1200000.00', count: 12, share_percent: 38.7 }],
   });
   vi.spyOn(cashflowApi, 'getReceivablesSummary').mockResolvedValue({
@@ -73,6 +74,7 @@ function setupAuthenticated() {
     overdue_amount: '250000.00',
     current_amount: '655000.00',
     status_counts: { PAID: 22, PARTIALLY_PAID: 6, OVERDUE: 4, UNPAID: 8, DISPUTED: 0 },
+    billed_by_status: [],
     ageing: [
       { bucket: 'Not yet due', amount: '655000.00', count: 4, tone: 'ok' },
       { bucket: '1–30 days', amount: '250000.00', count: 4, tone: 'brand' },
@@ -99,6 +101,7 @@ function setupAuthenticated() {
     overdue_amount: '80000.00',
     current_amount: '240000.00',
     status_counts: { PAID: 12, PARTIALLY_PAID: 4, OVERDUE: 2, UNPAID: 2, DISPUTED: 0 },
+    billed_by_status: [],
     ageing: [{ bucket: 'Not yet due', amount: '240000.00', count: 2, tone: 'ok' }],
     exposure: [],
     oldest_overdue: [],
@@ -172,6 +175,8 @@ describe('Phase 16: Cash-flow & Working-capital Intelligence UI', () => {
     expect(screen.getByText('Partial Data')).toBeInTheDocument();
     expect(screen.getByText('₹4,85,000.00')).toBeInTheDocument();
     expect(screen.getByText('High Receivable Concentration')).toBeInTheDocument();
+    expect(screen.getByText('Operating Expense Categories')).toBeInTheDocument();
+    expect(screen.getByText(/^Total expenses ₹29,00,000.00\./)).toBeInTheDocument();
 
     // Switching period refetches with new window
     await user.selectOptions(screen.getByLabelText('Select cash-flow period'), '30d');

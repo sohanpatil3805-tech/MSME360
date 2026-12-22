@@ -36,10 +36,12 @@ function setupAuthenticated() {
     expense_growth_percent: 5.1,
     avg_monthly_revenue: '433333.33',
     avg_monthly_expenses: '316666.67',
+    average_months: 12,
     best_period: null,
     weakest_period: null,
     months_with_data: 12,
     transaction_count: 163,
+    granularity: 'monthly',
     monthly_series: [
       {
         period: '2026-11',
@@ -152,6 +154,35 @@ beforeEach(() => {
 });
 
 describe('Phase 17: Financial Analytics & Forecasting UI', () => {
+  it('shows the monthly average with the number of months it was divided by', async () => {
+    setupAuthenticated();
+    const yearly = await analyticsApi.getAnalyticsOverview('b');
+    vi.spyOn(analyticsApi, 'getAnalyticsOverview').mockImplementation(async (_id, params) =>
+      params?.period === '90d'
+        ? {
+            ...yearly,
+            total_revenue: '1709921.41',
+            avg_monthly_revenue: '581605.92',
+            average_months: 2.94,
+            granularity: 'weekly',
+          }
+        : yearly,
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(
+      await screen.findByText('Average ₹4,33,333.33 per month over 12 months. +12.4% vs prior period'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Monthly actuals/)).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Analytics period'), '90d');
+    expect(
+      await screen.findByText(/^Average ₹5,81,605.92 per month over 2.94 months/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Weekly actuals/)).toBeInTheDocument();
+  });
+
   it('renders overview, customers, revenue/cashflow forecasts, MAE, and horizon switching', async () => {
     setupAuthenticated();
     const user = userEvent.setup();

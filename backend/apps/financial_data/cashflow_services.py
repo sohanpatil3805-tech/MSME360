@@ -242,7 +242,9 @@ def get_cashflow_trends(
     date_from: str | None = None,
     date_to: str | None = None,
     reference_date: date | None = None,
+    monthly: bool = False,
 ) -> dict[str, Any]:
+    """The bucket size follows the length of the window unless monthly is set."""
     start, end, _, _, eff_period = resolve_date_window(
         period=period,
         date_from_str=date_from,
@@ -251,7 +253,7 @@ def get_cashflow_trends(
     )
     qs = _tx_qs(business, start, end)
 
-    if start and end:
+    if start and end and not monthly:
         span = (end - start).days + 1
     else:
         span = 365
@@ -335,9 +337,10 @@ def get_cashflow_categories(
     )
     qs = _tx_qs(business, start, end)
 
-    def _build_side(direction: str) -> list[dict[str, Any]]:
+    def _build_side(direction: str, excluded_types: tuple = ()) -> list[dict[str, Any]]:
         rows = list(
             qs.filter(direction=direction)
+            .exclude(transaction_type__in=excluded_types)
             .values("category")
             .annotate(total=Sum("amount"), count=Count("id"))
             .order_by("-total")
@@ -362,6 +365,8 @@ def get_cashflow_categories(
         "period": eff_period,
         "inflows": _build_side(TransactionDirection.CREDIT),
         "outflows": _build_side(TransactionDirection.DEBIT),
+        # adds up to total_expenses in the summary, outflows also has owner draws and transfers
+        "expenses": _build_side(TransactionDirection.DEBIT, NON_OPERATING_DEBIT_TYPES),
     }
 
 
@@ -384,6 +389,10 @@ def _build_invoice_side_summary(
     current_total = Decimal("0.00")
 
     status_counts = {"PAID": 0, "PARTIALLY_PAID": 0, "OVERDUE": 0, "UNPAID": 0, "DISPUTED": 0}
+    billed_by_status = {
+        key: {"status": key, "count": 0, "amount": Decimal("0.00")}
+        for key in ("PAID", "PARTIALLY_PAID", "OVERDUE", "UNPAID_CURRENT")
+    }
     buckets = {
         "not_due": {"bucket": "Not yet due", "amount": Decimal("0.00"), "count": 0, "tone": "ok"},
         "d1_30": {"bucket": "1–30 days", "amount": Decimal("0.00"), "count": 0, "tone": "brand"},
@@ -407,6 +416,17 @@ def _build_invoice_side_summary(
         st = inv.payment_status
         if st in status_counts:
             status_counts[st] += 1
+
+        if st in (InvoicePaymentStatus.PAID, InvoicePaymentStatus.PARTIALLY_PAID):
+            billed_key = st
+        elif st == InvoicePaymentStatus.OVERDUE or (
+            st == InvoicePaymentStatus.UNPAID and inv.due_date < today
+        ):
+            billed_key = "OVERDUE"
+        else:
+            billed_key = "UNPAID_CURRENT"
+        billed_by_status[billed_key]["count"] += 1
+        billed_by_status[billed_key]["amount"] += inv.total_amount
 
         party_obj = inv.customer if invoice_type == InvoiceType.CUSTOMER_INVOICE else inv.supplier
         pid = str(party_obj.id) if party_obj else "unassigned"
@@ -481,6 +501,10 @@ def _build_invoice_side_summary(
         "overdue_amount": str(quantize_money(overdue_total)),
         "current_amount": str(quantize_money(current_total)),
         "status_counts": status_counts,
+        "billed_by_status": [
+            {**row, "amount": str(quantize_money(row["amount"]))}
+            for row in billed_by_status.values()
+        ],
         "ageing": [
             {
                 "bucket": b["bucket"],

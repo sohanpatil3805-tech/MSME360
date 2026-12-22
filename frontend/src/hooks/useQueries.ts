@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addBusinessMember, createBusiness, listBusinessMembers, updateBusiness } from '../api/businesses';
+import { getCreditPassport } from '../api/creditPassport';
 import { getFinancialHealth } from '../api/financialHealth';
 import {
   createDataSource,
@@ -488,6 +489,15 @@ export function useFinancialHealthQuery(businessId: string | null) {
     queryKey: ['business', businessId, 'financial-health'],
     queryFn: ({ signal }) => getFinancialHealth(businessId!, signal),
     // the score only exists on the server, so demo mode has nothing to show
+    enabled: Boolean(businessId) && !isDemoMode,
+  });
+}
+
+export function useCreditPassportQuery(businessId: string | null) {
+  const { isDemoMode } = useAuth();
+  return useQuery({
+    queryKey: ['business', businessId, 'credit-passport'],
+    queryFn: ({ signal }) => getCreditPassport(businessId!, signal),
     enabled: Boolean(businessId) && !isDemoMode,
   });
 }

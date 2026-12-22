@@ -63,6 +63,7 @@ class CashflowTrendsView(BusinessScopedViewMixin, APIView):
             date_from=params.get("date_from"),
             date_to=params.get("date_to"),
             reference_date=_parse_ref_date(request),
+            monthly=params.get("granularity") == "monthly",
         )
         return success_response(request, data=data)
 

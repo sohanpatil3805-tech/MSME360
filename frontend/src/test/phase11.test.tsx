@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as authApi from '../api/auth';
 import * as businessApi from '../api/businesses';
+import * as cashflowApi from '../api/cashflow';
 import { calculateBusinessProfileCompletion } from '../api/dashboard';
 import * as financialDataApi from '../api/financialData';
 import * as invoicesApi from '../api/invoices';
@@ -32,6 +33,7 @@ import { AuthProvider } from '../hooks/useAuth';
 import { BusinessProvider } from '../hooks/useBusiness';
 import { changeAppLanguage } from '../i18n';
 import type { Business, FinancialTransaction, Invoice } from '../types/api';
+import { invoiceSide, ledgerResponses } from './dashboardTotals';
 
 const EMPTY_PAGINATION = {
   count: 0,
@@ -71,6 +73,17 @@ function setupAuthenticatedMocks(overrides?: {
       count: (overrides?.invoices ?? DEMO_INVOICES).length,
     },
   });
+  const ledger = ledgerResponses(overrides?.transactions ?? DEMO_TRANSACTIONS);
+  vi.spyOn(cashflowApi, 'getCashflowSummary').mockResolvedValue(ledger.summary);
+  vi.spyOn(cashflowApi, 'getCashflowTrends').mockResolvedValue(ledger.trends);
+  vi.spyOn(cashflowApi, 'getCashflowCategories').mockResolvedValue(ledger.categories);
+  const invoices = overrides?.invoices ?? DEMO_INVOICES;
+  vi.spyOn(cashflowApi, 'getReceivablesSummary').mockResolvedValue(
+    invoiceSide('CUSTOMER_INVOICE', invoices),
+  );
+  vi.spyOn(cashflowApi, 'getPayablesSummary').mockResolvedValue(
+    invoiceSide('SUPPLIER_INVOICE', invoices),
+  );
   vi.spyOn(invoicesApi, 'listCustomers').mockResolvedValue(DEMO_CUSTOMERS);
   vi.spyOn(financialDataApi, 'listInventoryItems').mockResolvedValue({
     items: DEMO_INVENTORY,
@@ -169,8 +182,8 @@ describe('Phase 11: Dashboard integration & visual polish', () => {
 
   it('renders loading skeletons while business-scoped queries are pending', async () => {
     setupAuthenticatedMocks();
-    vi.spyOn(financialDataApi, 'listTransactions').mockImplementation(() => new Promise(() => {}));
-    vi.spyOn(invoicesApi, 'listInvoices').mockImplementation(() => new Promise(() => {}));
+    vi.spyOn(cashflowApi, 'getCashflowSummary').mockImplementation(() => new Promise(() => {}));
+    vi.spyOn(cashflowApi, 'getReceivablesSummary').mockImplementation(() => new Promise(() => {}));
 
     renderDashboardApp('/dashboard');
 
@@ -180,8 +193,8 @@ describe('Phase 11: Dashboard integration & visual polish', () => {
 
   it('displays error banner and KPI unavailable states on API failure and retries cleanly', async () => {
     setupAuthenticatedMocks();
-    const txSpy = vi
-      .spyOn(financialDataApi, 'listTransactions')
+    const summarySpy = vi
+      .spyOn(cashflowApi, 'getCashflowSummary')
       .mockRejectedValueOnce(
         new NormalizedApiError({
           message: 'Internal server error while loading transactions.',
@@ -190,10 +203,7 @@ describe('Phase 11: Dashboard integration & visual polish', () => {
           requestId: 'req_dash_500',
         }),
       )
-      .mockResolvedValueOnce({
-        items: DEMO_TRANSACTIONS,
-        pagination: { ...EMPTY_PAGINATION, count: DEMO_TRANSACTIONS.length },
-      });
+      .mockResolvedValueOnce(ledgerResponses(DEMO_TRANSACTIONS).summary);
 
     const user = userEvent.setup();
     renderDashboardApp('/dashboard');
@@ -208,7 +218,7 @@ describe('Phase 11: Dashboard integration & visual polish', () => {
     await user.click(retryButtons[0]);
 
     await waitFor(() => {
-      expect(txSpy).toHaveBeenCalledTimes(2);
+      expect(summarySpy).toHaveBeenCalledTimes(2);
     });
     const kpiSection = await screen.findByRole('region', { name: /key financial metrics/i });
     expect(await within(kpiSection).findByText('₹27,55,000.00')).toBeInTheDocument();

@@ -1,7 +1,4 @@
-import type { Business, Customer, FinancialTransaction, InventoryItem, Invoice, NotificationItem } from '../types/api';
-import { listCustomers, listInvoices } from './invoices';
-import { listInventoryItems, listTransactions } from './financialData';
-import { listNotifications } from './notifications';
+import type { Business } from '../types/api';
 
 /**
  * Authoritative list of backend API endpoints NOT yet implemented.
@@ -10,64 +7,18 @@ import { listNotifications } from './notifications';
  */
 export const MISSING_DASHBOARD_ENDPOINTS = [
   {
-    key: 'dashboardSummary',
-    proposedPath: '/api/v1/businesses/{businessId}/dashboard/summary/',
-    purpose:
-      'Server-side financial aggregates (total revenue, expenses, net profit, period comparisons, receivables, payables, available cash).',
-    targetPhase: 'Phase 12+ / Analytics',
-  },
-  {
     key: 'cashBalanceTrend',
     proposedPath: '/api/v1/businesses/{businessId}/analytics/cash-flow/forecasts/',
     purpose: 'Verified opening cash balance, historical cash balance trend, and forward cash-flow forecasts.',
     targetPhase: 'Analytics / Forecasting',
   },
-  {
-    key: 'creditPassport',
-    proposedPath: '/api/v1/businesses/{businessId}/credit-passport/',
-    purpose: 'Explainable weighted credit readiness score and lender-ready passport summary.',
-    targetPhase: 'Credit Passport Engine',
-  },
 ] as const;
-
-export interface DashboardSnapshot {
-  transactions: FinancialTransaction[];
-  invoices: Invoice[];
-  customers: Customer[];
-  inventoryItems: InventoryItem[];
-  notifications: NotificationItem[];
-}
 
 export interface BusinessProfileCompletion {
   percent: number;
   completedCount: number;
   totalCount: number;
   missingFields: string[];
-}
-
-/**
- * Fetches all currently available business-scoped records needed by the dashboard
- * through the centralized API client (reusing JWT refresh, error normalization, and AbortSignal).
- */
-export async function fetchDashboardSnapshot(
-  businessId: string,
-  signal?: AbortSignal,
-): Promise<DashboardSnapshot> {
-  const [txRes, invRes, customers, inventoryRes, notifRes] = await Promise.all([
-    listTransactions(businessId, { page: 1, page_size: 100 }, signal),
-    listInvoices(businessId, { page: 1, page_size: 100 }, signal),
-    listCustomers(businessId, signal),
-    listInventoryItems(businessId, { page: 1 }, signal),
-    listNotifications({ page: 1 }, signal),
-  ]);
-
-  return {
-    transactions: txRes.items,
-    invoices: invRes.items,
-    customers,
-    inventoryItems: inventoryRes.items,
-    notifications: notifRes.items,
-  };
 }
 
 /**

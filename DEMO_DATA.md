@@ -80,7 +80,7 @@ Each scenario creates 12 months of interconnected records reusing existing MSME3
 ## 5. Known Limitations
 
 - **Dashboard 100-record window:** Phase 11's client-side dashboard fetches `page_size=100` for transactions and invoices. With 120–170+ transactions per business, dashboard KPIs reflect the latest 100 loaded rows until server-side aggregate endpoints (`/dashboard/summary/`) are implemented.
-- **No fabricated intelligence outputs:** Opening bank balance and credit passport scores remain intentionally empty/pending. Financial health scores are calculated from the seeded records, not seeded.
+- **No fabricated intelligence outputs:** Opening bank balance remains intentionally empty/pending. Financial health scores and the credit passport are worked out from the seeded records, not seeded.
 - **Re-seeding with `--reset`:** Uses `Business.business_code.startswith("DEMO-")` as a hard safety guard before deleting any records.
 
 ---

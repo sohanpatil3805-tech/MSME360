@@ -79,6 +79,7 @@ export interface CashflowCategories {
   period: string;
   inflows: CategoryTotal[];
   outflows: CategoryTotal[];
+  expenses: CategoryTotal[];
 }
 
 export interface AgeingBucket {
@@ -117,6 +118,7 @@ export interface InvoiceSideSummary {
   overdue_amount: string;
   current_amount: string;
   status_counts: Record<string, number>;
+  billed_by_status: Array<{ status: string; count: number; amount: string }>;
   ageing: AgeingBucket[];
   exposure: PartyExposure[];
   oldest_overdue: OverdueInvoiceBrief[];
@@ -164,7 +166,7 @@ export function getCashflowSummary(
 
 export function getCashflowTrends(
   businessId: string,
-  params: CashflowDateParams = {},
+  params: CashflowDateParams & { granularity?: 'monthly' } = {},
   signal?: AbortSignal,
 ): Promise<CashflowTrends> {
   return requestData<CashflowTrends>({

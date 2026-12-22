@@ -21,6 +21,7 @@
 | [DASHBOARD_DESIGN.md](./DASHBOARD_DESIGN.md) | Business Command Centre layout, KPI states, and 8 Recharts visualization specifications |
 | [API_INTEGRATION.md](./API_INTEGRATION.md) | Integrated `/api/v1/` endpoints, caching/invalidation, and missing Phase 4–5 backend endpoints |
 | [FINANCIAL_HEALTH_SCORING.md](./FINANCIAL_HEALTH_SCORING.md) | Phase 18 scoring rules, weights, missing data handling, API and limitations |
+| [CREDIT_PASSPORT.md](./CREDIT_PASSPORT.md) | Phase 19 credit passport contents, API, evidence sources, export and limitations |
 | [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) | 8 gated phases covering all 20 modules, dependency graph, and risk register |
 
 ---

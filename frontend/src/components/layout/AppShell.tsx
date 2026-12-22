@@ -29,7 +29,7 @@ export function AppShell() {
       {/* Desktop persistent collapsible sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-30 hidden border-r border-sidebar-border transition-[width] duration-200 lg:block',
+          'fixed inset-y-0 left-0 z-30 hidden border-r border-sidebar-border transition-[width] duration-200 lg:block print:hidden',
           collapsed ? 'w-[72px]' : 'w-64',
         )}
       >
@@ -63,6 +63,7 @@ export function AppShell() {
         className={cn(
           'flex min-h-screen min-w-0 flex-col transition-[padding-left] duration-200',
           collapsed ? 'lg:pl-[72px]' : 'lg:pl-64',
+          'print:pl-0',
         )}
       >
         {isDemoMode && (
@@ -81,7 +82,7 @@ export function AppShell() {
           onOpenCreateBusiness={() => setCreateBizOpen(true)}
         />
 
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 print:p-0">
           <PageContainer>
             <Outlet context={{ openCreateBusiness: () => setCreateBizOpen(true) }} />
           </PageContainer>

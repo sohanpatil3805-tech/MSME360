@@ -39,9 +39,9 @@ The following backend capabilities do **not** exist in Phase 2 and are required 
 
 ### Phase 4 — Financial Ingestion, Aggregates & Core Intelligence
 1. **Multipart File Upload & Ingestion Job**: `POST /api/v1/businesses/{id}/data-sources/upload/` (`multipart/form-data`, S3/object storage, CSV/XLSX parser, async job status polling).
-2. **Server-Side Dashboard & Cash-Flow Summary**: `GET /api/v1/businesses/{id}/analytics/summary/?period=30d|90d|180d` (authoritative `Decimal` totals for revenue, expenses, inflows, outflows, net cash flow across the *entire* ledger — removing the 100-row loaded-window constraint).
+2. **Server-Side Dashboard & Cash-Flow Summary**: done. The dashboard uses the Phase 16 `/cashflow/` endpoints, query key `['business', id, 'transactions', 'totals', period]`. The 100-row limit no longer affects totals.
 3. **Bank Opening Balance & Cash Balance Series**: `GET /api/v1/businesses/{id}/analytics/cash-balance-trend/` (verifiable opening balance + daily/monthly closing balance series without assuming `0`).
-4. **Receivables Ageing & Customer Exposure Aggregate**: `GET /api/v1/businesses/{id}/analytics/receivables-ageing/` and `/customer-exposure/`.
+4. **Receivables Ageing & Customer Exposure Aggregate**: done in Phase 16 as `/receivables/summary/` and `/payables/summary/`, query key `['business', id, 'invoices', 'totals']`.
 5. **Financial Health Assessment**: done in Phase 18 as `GET /api/v1/businesses/{id}/analytics/financial-health/`, query key `['business', id, 'financial-health']`.
 6. **Working Capital Estimation**: `GET /api/v1/businesses/{id}/working-capital/latest/` (DSO, DPO, DIO, CCC, trapped capital, working capital requirement).
 7. **Cash Flow Forecasting**: `POST, GET /api/v1/businesses/{id}/cash-flow/forecasts/` (historical + 30/60/90/180-day forecast + uncertainty range for `ForecastScenarioChart`).
@@ -52,4 +52,6 @@ The following backend capabilities do **not** exist in Phase 2 and are required 
 10. **Customer & Supplier Risk + Inventory Intelligence**: `GET /api/v1/businesses/{id}/counterparty-risk/` and `/inventory/insights/`.
 11. **Automated Alert Generation**: Backend triggers generating `OVERDUE_INVOICE`, `CASHFLOW_RISK`, and `CREDIT_READINESS` notifications on real data events.
 
-*(Phases 6–8 subsequently add `/credit-passports/`, `/rescue-plans/`, `/digital-twin/`, `/simulations/`, and `/lender/cases/`.)*
+The credit passport was added in Phase 19 as `GET /api/v1/businesses/{id}/credit-passport/`, query key `['business', id, 'credit-passport']`.
+
+*(Phases 6–8 subsequently add `/rescue-plans/`, `/digital-twin/`, `/simulations/`, and `/lender/cases/`.)*

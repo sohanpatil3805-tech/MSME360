@@ -180,8 +180,13 @@
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/businesses/{id}/analytics/financial-health/` | Member, or lender with transactions, invoices and loans scopes | Explainable score, see [FINANCIAL_HEALTH_SCORING.md](./FINANCIAL_HEALTH_SCORING.md) |
 
+### 3.8 Credit Passport (`apps.financial_data`)
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/businesses/{id}/credit-passport/` | Members only | Business profile, totals, evidence and the Phase 18 assessment, see [CREDIT_PASSPORT.md](./CREDIT_PASSPORT.md) |
+
 ---
 
 ## 4. Planned Future Endpoints (Phases 3–8)
 
-OCR extraction jobs, reconciliation matching runs, working capital analytics, cash-flow forecasting, Credit Passport, Digital Twin, What-if Simulator, and Lender Investigation Dashboard endpoints are documented in [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) and deferred to Phases 3–8.
+OCR extraction jobs, reconciliation matching runs, working capital analytics, cash-flow forecasting, Digital Twin, What-if Simulator, and Lender Investigation Dashboard endpoints are documented in [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) and deferred to Phases 3–8.

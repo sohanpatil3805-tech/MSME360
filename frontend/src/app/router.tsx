@@ -52,7 +52,7 @@ const CashflowRescuePage = lazy(() =>
   })),
 );
 const CreditPassportPage = lazy(() =>
-  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+  import('../features/credit-passport/CreditPassportPage').then((m) => ({
     default: m.CreditPassportPage,
   })),
 );

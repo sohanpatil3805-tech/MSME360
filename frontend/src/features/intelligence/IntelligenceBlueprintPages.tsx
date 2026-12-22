@@ -10,7 +10,6 @@ import { Card, CardBody, CardHeader } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { FinancialHealthBreakdownChart } from '../../components/charts/FinancialHealthBreakdownChart';
 import { ForecastScenarioChart } from '../../components/charts/ForecastScenarioChart';
 import { ChartCard } from '../../components/charts/ChartCard';
 
@@ -21,7 +20,6 @@ interface BlueprintSection {
   plannedEndpoint: string;
   capabilities: string[];
   icon: typeof ShieldCheck;
-  showHealthChartSlot?: boolean;
   showForecastChartSlot?: boolean;
 }
 
@@ -32,7 +30,6 @@ function IntelligenceBlueprint({
   plannedEndpoint,
   capabilities,
   icon: Icon,
-  showHealthChartSlot,
   showForecastChartSlot,
 }: BlueprintSection) {
   return (
@@ -67,18 +64,6 @@ function IntelligenceBlueprint({
         </CardBody>
       </Card>
 
-      {showHealthChartSlot && (
-        <ChartCard
-          title="Health Dimension Breakdown (Preview Slot)"
-          subtitle="Renders server-computed liquidity, profitability, solvency, and efficiency scores"
-          isEmpty
-          emptyTitle="Pending Financial Health Engine"
-          emptyBody="No invented scores are displayed prior to backend assessment calculation."
-        >
-          <FinancialHealthBreakdownChart data={[]} />
-        </ChartCard>
-      )}
-
       {showForecastChartSlot && (
         <ChartCard
           title="Forecast & What-If Scenario Comparison (Preview Slot)"
@@ -97,25 +82,6 @@ function IntelligenceBlueprint({
         body="This workspace layout is ready for integration. Authoritative financial scores, predictions, and recommendations will populate once the backend intelligence engine is implemented in the next phases."
       />
     </div>
-  );
-}
-
-export function CreditPassportPage() {
-  return (
-    <IntelligenceBlueprint
-      title="Explainable Credit Passport"
-      subtitle="Transparent credit-readiness dossier combining financial health, supporting evidence, risk factors, and improvement roadmap."
-      targetPhase="Phase 6"
-      plannedEndpoint="GET /api/v1/businesses/{id}/credit-passports/latest/"
-      icon={ShieldCheck}
-      showHealthChartSlot
-      capabilities={[
-        'Credit readiness score & readiness band (no fabricated lender approval claims)',
-        'Financial health score & data confidence score',
-        'Weighted risk factors with supporting transaction/invoice evidence links',
-        'Score breakdown, improvement roadmap, and historical assessment versions',
-      ]}
-    />
   );
 }
 

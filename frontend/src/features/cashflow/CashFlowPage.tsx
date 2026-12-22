@@ -25,6 +25,7 @@ import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge, toneForStatus } from '../../components/ui/StatusBadge';
 import { SummaryStatStrip } from '../../components/ui/SummaryStatStrip';
+import { toExpenseBreakdown } from '../dashboard/adapters';
 import { useBusiness } from '../../hooks/useBusiness';
 import { formatCurrencyFull, parseDecimalDisplay } from '../../utils/currency';
 import { formatEnumLabel } from '../../utils/format';
@@ -115,12 +116,7 @@ export function CashFlowPage() {
     netCashFlow: parseDecimalDisplay(p.net_cash_flow),
   }));
 
-  const outflowCategories = (categoriesQuery.data?.outflows ?? []).slice(0, 7).map((c) => ({
-    category: c.category,
-    amount: parseDecimalDisplay(c.amount),
-    count: c.count,
-    sharePercent: c.share_percent ?? 0,
-  }));
+  const expenseCategories = toExpenseBreakdown(categoriesQuery.data?.expenses ?? []);
 
   const recAgeing = (recQuery.data?.ageing ?? []).map((b) => ({
     bucket: b.bucket,
@@ -255,16 +251,16 @@ export function CashFlowPage() {
         </ChartCard>
 
         <ChartCard
-          title="Outflow Categories"
-          subtitle="Operating and non-operating debit totals"
+          title="Operating Expense Categories"
+          subtitle={`Total expenses ${formatCurrencyFull(cf?.total_expenses ?? 0, currency)}. Loan repayments are included, owner draws and bank transfers are not.`}
           isLoading={categoriesQuery.isLoading}
           error={categoriesQuery.error as Error | null}
           onRetry={() => void categoriesQuery.refetch()}
-          isEmpty={outflowCategories.length === 0}
-          emptyTitle="No outflow records in selected period"
-          emptyBody="Recorded debit transactions will populate category breakdowns."
+          isEmpty={expenseCategories.length === 0}
+          emptyTitle="No expense records in selected period"
+          emptyBody="Recorded expense transactions will appear here."
         >
-          <ExpenseBreakdownChart data={outflowCategories} currency={currency} />
+          <ExpenseBreakdownChart data={expenseCategories} currency={currency} />
         </ChartCard>
       </section>
 

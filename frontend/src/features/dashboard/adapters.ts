@@ -7,9 +7,13 @@ import type { ReportingPeriod } from '../../components/ui/DateRangeSelector';
 import type { Customer, FinancialTransaction, Invoice } from '../../types/api';
 import { parseDecimalDisplay } from '../../utils/currency';
 
+// Live totals come from the server (see useDashboardTotals), because a page of rows is not the
+// full ledger. The functions here that add up rows are for demo mode, which has every record.
+
 function getPeriodCutoffDate(period: ReportingPeriod, referenceDate: Date): string | null {
   if (period === 'all') return null;
-  const days = period === '30d' ? 30 : period === '90d' ? 90 : 180;
+  // same as the server: 30d means today and the 29 days before it
+  const days = period === '30d' ? 29 : period === '90d' ? 89 : 179;
   const cutoff = new Date(referenceDate);
   cutoff.setDate(cutoff.getDate() - days);
   return cutoff.toISOString().slice(0, 10);
@@ -20,9 +24,11 @@ export function filterTransactionsByPeriod(
   period: ReportingPeriod,
   referenceDate = new Date(),
 ): FinancialTransaction[] {
+  const included = transactions.filter((tx) => tx.reconciliation_status !== 'EXCLUDED');
   const cutoff = getPeriodCutoffDate(period, referenceDate);
-  if (!cutoff) return transactions;
-  return transactions.filter((tx) => tx.transaction_date >= cutoff);
+  if (!cutoff) return included;
+  const today = referenceDate.toISOString().slice(0, 10);
+  return included.filter((tx) => tx.transaction_date >= cutoff && tx.transaction_date <= today);
 }
 
 export function buildLedgerMetrics(transactions: FinancialTransaction[]) {
@@ -63,6 +69,42 @@ export interface ExpenseBreakdownPoint {
   sharePercent: number;
 }
 
+// keeps the largest categories and adds up the rest as "Other"
+export function groupSmallCategories(
+  sorted: ExpenseBreakdownPoint[],
+  maxCategories = 7,
+): ExpenseBreakdownPoint[] {
+  if (sorted.length <= maxCategories) return sorted;
+
+  const top = sorted.slice(0, maxCategories - 1);
+  const rest = sorted.slice(maxCategories - 1);
+  const total = sorted.reduce((sum, item) => sum + item.amount, 0);
+  const otherAmount = rest.reduce((sum, item) => sum + item.amount, 0);
+
+  return [
+    ...top,
+    {
+      category: 'Other',
+      amount: Number(otherAmount.toFixed(2)),
+      count: rest.reduce((sum, item) => sum + item.count, 0),
+      sharePercent: Number(((otherAmount / total) * 100).toFixed(1)),
+    },
+  ];
+}
+
+export function toExpenseBreakdown(
+  rows: Array<{ category: string; amount: string; count: number; share_percent?: number }>,
+): ExpenseBreakdownPoint[] {
+  return groupSmallCategories(
+    rows.map((row) => ({
+      category: row.category,
+      amount: parseDecimalDisplay(row.amount),
+      count: row.count,
+      sharePercent: row.share_percent ?? 0,
+    })),
+  );
+}
+
 export function buildExpenseBreakdown(
   transactions: FinancialTransaction[],
   maxCategories = 7,
@@ -91,22 +133,7 @@ export function buildExpenseBreakdown(
     }))
     .sort((a, b) => b.amount - a.amount);
 
-  if (sorted.length <= maxCategories) return sorted;
-
-  const top = sorted.slice(0, maxCategories - 1);
-  const rest = sorted.slice(maxCategories - 1);
-  const otherAmount = rest.reduce((sum, item) => sum + item.amount, 0);
-  const otherCount = rest.reduce((sum, item) => sum + item.count, 0);
-
-  return [
-    ...top,
-    {
-      category: 'Other',
-      amount: Number(otherAmount.toFixed(2)),
-      count: otherCount,
-      sharePercent: Number(((otherAmount / totalExpenses) * 100).toFixed(1)),
-    },
-  ];
+  return groupSmallCategories(sorted, maxCategories);
 }
 
 export function buildPayablesSummary(invoices: Invoice[]) {
@@ -273,11 +300,8 @@ export function buildReceivablesSummary(
   };
 }
 
-export function buildInvoiceStatusDistribution(
-  invoices: Invoice[],
-  assessmentDateIso = new Date().toISOString().slice(0, 10),
-): InvoiceStatusBucket[] {
-  const buckets = {
+export function emptyInvoiceStatusBuckets() {
+  return {
     PAID: { status: 'PAID', label: 'Paid', count: 0, amount: 0, color: '#15803d' },
     PARTIALLY_PAID: {
       status: 'PARTIALLY_PAID',
@@ -295,6 +319,13 @@ export function buildInvoiceStatusDistribution(
       color: '#0f5f73',
     },
   };
+}
+
+export function buildInvoiceStatusDistribution(
+  invoices: Invoice[],
+  assessmentDateIso = new Date().toISOString().slice(0, 10),
+): InvoiceStatusBucket[] {
+  const buckets = emptyInvoiceStatusBuckets();
 
   for (const inv of invoices) {
     if (inv.payment_status === 'CANCELLED') continue;

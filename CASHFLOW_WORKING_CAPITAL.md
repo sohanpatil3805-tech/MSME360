@@ -16,6 +16,27 @@ Server-side Django ORM aggregation module providing complete, business-scoped ca
 - **Opening Cash Balance:** Returns `available_cash_balance = null` until verified bank opening balances are implemented.
 - **Zero Division Protection:** Percentage changes return `null` when the previous period total is `0.00`.
 
+### Aggregation contract (all modules)
+
+The Dashboard, Cash Flow, Analytics, Financial Health and Credit Passport follow the same rules:
+
+1. A money total is added up in the database from every eligible transaction. It is never added up from a page of list rows.
+2. Eligible means: belongs to the business, is not `EXCLUDED`, and is inside the date range (both dates included). Unreconciled rows count.
+3. Revenue is all `CREDIT` rows except loan disbursements, owner contributions and bank transfers. Expenses are all `DEBIT` rows except owner draws and bank transfers, so loan repayments are included.
+4. `30d`, `90d` and `180d` include today. `all` has no date limit.
+5. List endpoints stay paginated (25 rows, at most 100). Page size and top 5 or top 10 lists never change a total.
+6. Receivables and payables use every invoice that is not `CANCELLED`.
+
+Two pages can still show different totals when their periods are different:
+
+| Page | Default period |
+| --- | --- |
+| Dashboard, Cash Flow | All records |
+| Analytics | Last 365 days |
+| Financial Health, Credit Passport | Last 12 complete months |
+
+For the same dates the totals are equal. `backend/tests/test_phase19_aggregation_consistency.py` checks this with 260 transactions.
+
 ---
 
 ## 2. Receivables & Payables Ageing
@@ -45,10 +66,10 @@ Both `CUSTOMER_INVOICE` (receivables) and `SUPPLIER_INVOICE` (payables) exclude 
 All mounted under `/api/v1/businesses/{businessId}/`:
 
 - `GET /cashflow/summary/` (`?period=7d|30d|90d|180d|current_month|previous_month|all|custom&date_from=&date_to=`)
-- `GET /cashflow/trends/` (auto-granularity: `daily` ≤ 31d, `weekly` ≤ 120d, `monthly` > 120d)
-- `GET /cashflow/categories/`
+- `GET /cashflow/trends/` (auto-granularity: `daily` ≤ 31d, `weekly` ≤ 120d, `monthly` > 120d). `granularity=monthly` always gives months, used by the dashboard charts
+- `GET /cashflow/categories/` (`inflows`, `outflows`, and `expenses`, which adds up to `total_expenses`). The page chart uses `expenses`. `outflows` is all money out, with owner draws and bank transfers
 - `GET /cashflow/indicators/`
-- `GET /receivables/summary/` & `GET /receivables/ageing/`
+- `GET /receivables/summary/` & `GET /receivables/ageing/` (the summary has `billed_by_status` for the invoice status chart)
 - `GET /payables/summary/` & `GET /payables/ageing/`
 - `GET /working-capital/summary/`
 

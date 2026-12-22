@@ -32,10 +32,12 @@ export interface AnalyticsOverview {
   expense_growth_percent: number | null;
   avg_monthly_revenue: string;
   avg_monthly_expenses: string;
+  average_months: number;
   best_period: MonthlySeriesPoint | null;
   weakest_period: MonthlySeriesPoint | null;
   months_with_data: number;
   transaction_count: number;
+  granularity: 'daily' | 'weekly' | 'monthly';
   monthly_series: MonthlySeriesPoint[];
 }
 

@@ -11,6 +11,14 @@ Historical financial performance analytics and transparent, explainable statisti
 - **Net Operating Profit:** `total_revenue − total_expenses` (distinct from net cash movement).
 - **Profit Margin:** `(net_profit / total_revenue) × 100` (`null` if revenue is `0`).
 - **Date Windows:** `30d`, `90d`, `6m`, `12m`, `current_fy` (Indian FY: Apr 1–Mar 31), `previous_fy`, and `custom`.
+- **Average per month:** total divided by `average_months`, the length of the period in calendar months.
+  - A part month counts by its days. 24 September to 22 December is 7/30 + 1 + 1 + 22/31 = 2.94 months.
+  - It is rounded to 2 decimals before dividing, so the figure on screen can be checked by hand.
+  - Months inside the period with no records still count. Months before the first record and days after today do not.
+  - A period shorter than one month counts as 1, so a few days are never scaled up. The last 30 days is therefore 1 month.
+- **`granularity`:** `monthly_series` has daily, weekly or monthly rows depending on the length of the period. The rows are only for the chart and are not used as the divisor. `months_with_data` always counts calendar months.
+- **Expense categories:** use the same rule as total expenses, so they add up to it. Loan repayments are included, owner draws and bank transfers are not. The page shows the 6 largest and adds the rest as "Other".
+- **Customers and suppliers:** linked totals cover every party, the lists show the top 10.
 
 ---
 

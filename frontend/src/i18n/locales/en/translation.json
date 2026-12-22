@@ -114,7 +114,7 @@
       "30d": "Last 30 days",
       "90d": "Last 90 days",
       "180d": "Last 6 months",
-      "all": "All loaded records"
+      "all": "All records"
     },
     "dataAvailability": {
       "ready": "Records loaded",
@@ -131,7 +131,6 @@
       "availableCash": "Available Cash Balance",
       "workingCapital": "Working Capital Req.",
       "healthScore": "Financial Health Score",
-      "creditScore": "Credit Readiness Score",
       "pendingIntelligence": "Awaiting Phase 4–6 Intelligence API",
       "pendingCashAssumptions": "Requires opening balance & bank feed"
     },
@@ -254,5 +253,20 @@
     "submitSuccess": "Saved successfully.",
     "submitting": "Submitting…",
     "reset": "Reset"
+  },
+  "passport": {
+    "title": "Financial Credit Passport",
+    "subtitle": "A structured summary of your business records and the existing financial health assessment.",
+    "print": "Print or save as PDF",
+    "refresh": "Refresh",
+    "profile": "Business Profile",
+    "health": "Financial Health Overview",
+    "performance": "Financial Performance",
+    "breakdown": "Score Breakdown",
+    "evidence": "Financial Evidence",
+    "strengths": "Financial Strengths and Risks",
+    "roadmap": "Improvement Roadmap",
+    "completeness": "Data Completeness",
+    "notRating": "This is not a credit rating"
   }
 }

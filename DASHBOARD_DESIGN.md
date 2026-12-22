@@ -23,9 +23,9 @@
 1. **Header Bar**: Business name, industry, platform code, data availability badge (`Records loaded` / `Partial records` / `No financial records yet`), last updated timestamp, `DateRangeSelector` (`30d` / `90d` / `180d` / `all`), and manual Refresh button.
 2. **Error Banner**: Top-level `ErrorState` banner with retry action whenever any dashboard API query fails (`401`, `403`, `404`, `500`, or network error).
 3. **Row 1 — Core Financial KPI Cards (3×2 desktop, 2×3 tablet, 1 mobile)**:
-   - **Total Revenue** *(live from loaded ledger credits)*
-   - **Total Expenses** *(live from loaded ledger debits)*
-   - **Net Profit** *(derived from loaded revenue − expenses; explicitly labeled as loaded-ledger operating surplus/deficit)*
+   - **Total Revenue** *(server total of all operating credits in the period)*
+   - **Total Expenses** *(server total of all operating debits in the period)*
+   - **Net Profit** *(revenue minus expenses from the server, labeled operating surplus/deficit)*
    - **Available Cash Balance** *(honestly unavailable — requires verified opening bank balance API)*
    - **Outstanding Receivables** *(live from open `CUSTOMER_INVOICE` records)*
    - **Outstanding Payables** *(live from open `SUPPLIER_INVOICE` records)*
@@ -46,7 +46,7 @@
    - Recent 5 financial transactions (with loading, error, and empty states)
    - Real alerts (unread backend notifications, overdue invoice count, low-stock SKU count)
 8. **Row 6 — Future Intelligence Visualization Slots *(honest placeholders)***:
-   - Working Capital Requirement, Financial Health Score, and Credit Readiness Score cards
+   - Working Capital Requirement, Financial Health Score, and Credit Passport cards
    - `CashBalanceTrendChart` (requires verified opening balance)
    - `FinancialHealthBreakdownChart` (component scores from `/analytics/financial-health/`)
    - `ForecastScenarioChart` (awaiting forecasting & Digital Twin APIs)
@@ -58,16 +58,18 @@
 ### Endpoints Consumed
 All requests flow through the existing centralized Axios client (`src/api/client.ts`) with JWT Bearer auth, automatic token refresh, error normalization, and `AbortSignal` support:
 - `GET /api/v1/businesses/` (via `BusinessProvider` / `useBusiness`)
-- `GET /api/v1/businesses/{businessId}/transactions/?page=1&page_size=100`
-- `GET /api/v1/businesses/{businessId}/invoices/?page=1&page_size=100`
-- `GET /api/v1/businesses/{businessId}/customers/`
+- `GET /api/v1/businesses/{businessId}/cashflow/summary/?period=`
+- `GET /api/v1/businesses/{businessId}/cashflow/trends/?period=&granularity=monthly`
+- `GET /api/v1/businesses/{businessId}/cashflow/categories/?period=`
+- `GET /api/v1/businesses/{businessId}/receivables/summary/` and `/payables/summary/`
+- `GET /api/v1/businesses/{businessId}/transactions/?page=1&page_size=5` (recent activity rows only)
 - `GET /api/v1/businesses/{businessId}/inventory/?page=1`
 - `GET /api/v1/notifications/?page=1`
 
 ### Missing Backend API Requirements (Documented in `src/api/dashboard.ts`)
-- `GET /api/v1/businesses/{businessId}/dashboard/summary/` — Server-side financial aggregates (revenue, expenses, net profit, period-over-period comparisons, receivables, payables, available cash).
 - `GET /api/v1/businesses/{businessId}/analytics/cash-flow/forecasts/` — Verified opening cash balance, historical cash balance trend, and forward cash-flow forecasts.
-- `GET /api/v1/businesses/{businessId}/credit-passport/` — Credit readiness score and lender passport summary.
+
+Until Phase 19 the page added up the first 100 transactions and invoices in the browser. Now the totals come from the server, see the aggregation contract in [CASHFLOW_WORKING_CAPITAL.md](./CASHFLOW_WORKING_CAPITAL.md).
 
 > **Important:** Zero financial values are fabricated on the frontend. Empty businesses display clear empty states until real records (or Phase 12 seeded demo data) are present.
 
@@ -91,12 +93,12 @@ All requests flow through the existing centralized Axios client (`src/api/client
 | --- | --- |
 | App shell, collapsible sidebar, mobile drawer, header, logout | Implemented |
 | Business overview & profile completion calculation | Implemented |
-| Revenue, Expenses, Net Profit, Receivables, Payables KPIs (from loaded ledger/invoices) | Implemented |
+| Revenue, Expenses, Net Profit, Receivables, Payables KPIs (server totals over all records) | Implemented |
 | Available Cash Balance KPI | Placeholder (requires opening balance API) |
 | Revenue vs Expenses, Cash Inflow/Outflow, Expense Breakdown charts | Implemented (empty state when no records) |
 | Invoice Status, Receivables Ageing, Customer Exposure charts | Implemented (empty state when no records) |
 | Recent Activity & Live Notifications/Operational Alerts | Implemented |
-| Credit Passport, Working Capital, Forecasts, Digital Twin | Placeholder (awaiting backend APIs) |
+| Working Capital, Forecasts, Digital Twin | Placeholder (awaiting backend APIs) |
 
 ---
 

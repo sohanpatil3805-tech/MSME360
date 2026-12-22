@@ -33,6 +33,7 @@ from apps.financial_data.import_views import (
     ImportUploadView,
     ImportValidateView,
 )
+from apps.financial_data.passport_views import CreditPassportView
 from apps.financial_data.quality_views import (
     QualityAnalyseView,
     QualityFindingDetailView,
@@ -103,6 +104,7 @@ urlpatterns = [
         FinancialHealthView.as_view(),
         name="analytics-financial-health",
     ),
+    path("credit-passport/", CreditPassportView.as_view(), name="credit-passport"),
     path("transactions/", TransactionListCreateView.as_view(), name="transaction-list-create"),
     path("transactions/<uuid:tx_id>/", TransactionDetailView.as_view(), name="transaction-detail"),
     path("inventory/", InventoryItemListCreateView.as_view(), name="inventory-list-create"),

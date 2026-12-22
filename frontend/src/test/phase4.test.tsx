@@ -145,7 +145,7 @@ describe('Phase 4: Application shell, navigation, breadcrumbs, and 404 handling'
     await waitFor(() => {
       expect(memoryRouter.state.location.pathname).toBe(ROUTES.CREDIT_PASSPORT);
       expect(
-        screen.getByRole('heading', { name: /^explainable credit passport$/i }),
+        screen.getByRole('heading', { name: /^financial credit passport$/i }),
       ).toBeInTheDocument();
     });
 

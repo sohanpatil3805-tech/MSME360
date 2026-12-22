@@ -9,11 +9,12 @@ Never fabricates historical data, COGS, bank balances, or guaranteed predictions
 from __future__ import annotations
 
 import math
+from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Count, Sum
+from django.db.models import Count, Max, Min, Sum
 
 from apps.businesses.models import Business
 from apps.financial_data.cashflow_services import (
@@ -70,6 +71,38 @@ def _resolve_fy_window(
     return p, None, None
 
 
+def _months_covered(
+    business: Business, start: date | None, end: date | None, today: date
+) -> Decimal:
+    """Length of the window in calendar months, a part month counts by its days.
+
+    Months before the first record and days after today are left out. A shorter window
+    counts as one month so that a few days are never scaled up.
+    """
+    limits = _tx_qs(business, None, None).aggregate(
+        first=Min("transaction_date"), last=Max("transaction_date")
+    )
+    if limits["first"] is None:
+        return Decimal("0")
+    first_day = limits["first"].replace(day=1)
+    last_day = max(today, limits["last"])
+    start = max(start or first_day, first_day)
+    end = min(end or last_day, last_day)
+    if end < start:
+        return Decimal("0")
+
+    def position(day: date, days_done: int) -> Decimal:
+        days_in_month = monthrange(day.year, day.month)[1]
+        return day.year * 12 + day.month + Decimal(days_done) / days_in_month
+
+    months = position(end, end.day) - position(start, start.day - 1)
+    return max(Decimal("1"), months.quantize(Decimal("0.01")))
+
+
+def monthly_average(total: Decimal, months: Decimal | int) -> Decimal:
+    return quantize_money(total / months) if months else Decimal("0.00")
+
+
 def get_analytics_overview(
     business: Business,
     *,
@@ -99,7 +132,17 @@ def get_analytics_overview(
     )
 
     series = trends["series"]
-    months_count = max(1, len(series)) if series else 0
+    monthly_rows = series
+    if trends["granularity"] != "monthly":
+        # short windows have daily or weekly rows, those must not be counted as months
+        monthly_rows = get_cashflow_trends(
+            business,
+            period=eff_p,
+            date_from=fy_from,
+            date_to=fy_to,
+            reference_date=reference_date,
+            monthly=True,
+        )["series"]
     total_rev = Decimal(cf["total_revenue"])
     total_exp = Decimal(cf["total_expenses"])
     net_profit = quantize_money(total_rev - total_exp)
@@ -109,8 +152,12 @@ def get_analytics_overview(
         else None
     )
 
-    avg_rev = quantize_money(total_rev / months_count) if months_count > 0 else Decimal("0.00")
-    avg_exp = quantize_money(total_exp / months_count) if months_count > 0 else Decimal("0.00")
+    average_months = _months_covered(
+        business,
+        date.fromisoformat(cf["date_from"]) if cf["date_from"] else None,
+        date.fromisoformat(cf["date_to"]) if cf["date_to"] else None,
+        reference_date or date.today(),
+    )
 
     best_month = max(series, key=lambda r: Decimal(r["revenue"]), default=None)
     weakest_month = min(series, key=lambda r: Decimal(r["revenue"]), default=None)
@@ -146,12 +193,14 @@ def get_analytics_overview(
         "total_outflows": cf["total_outflows"],
         "revenue_growth_percent": rev_growth,
         "expense_growth_percent": exp_growth,
-        "avg_monthly_revenue": str(avg_rev),
-        "avg_monthly_expenses": str(avg_exp),
+        "avg_monthly_revenue": str(monthly_average(total_rev, average_months)),
+        "avg_monthly_expenses": str(monthly_average(total_exp, average_months)),
+        "average_months": float(average_months),
         "best_period": best_month,
         "weakest_period": weakest_month,
-        "months_with_data": months_count,
+        "months_with_data": len(monthly_rows),
         "transaction_count": cf["transaction_count"],
+        "granularity": trends["granularity"],
         "monthly_series": series,
     }
 
@@ -211,7 +260,8 @@ def get_expense_analytics(
     cats = get_cashflow_categories(
         business, period=eff_p, date_from=fy_from, date_to=fy_to, reference_date=reference_date
     )
-    cur_out = cats["outflows"]
+    # owner draws and bank transfers are not expenses, so these add up to total_expenses
+    current = cats["expenses"]
 
     insights: list[str] = []
     prev_map: dict[str, Decimal] = {}
@@ -223,8 +273,8 @@ def get_expense_analytics(
             date_to=prev_end.isoformat(),
             reference_date=reference_date,
         )
-        prev_map = {r["category"]: Decimal(r["amount"]) for r in prev_cats["outflows"]}
-        for item in cur_out[:5]:
+        prev_map = {r["category"]: Decimal(r["amount"]) for r in prev_cats["expenses"]}
+        for item in current[:5]:
             cat_name = item["category"]
             cur_amt = Decimal(item["amount"])
             prev_amt = prev_map.get(cat_name, Decimal("0.00"))
@@ -236,12 +286,12 @@ def get_expense_analytics(
                     f"{label} expenses {direction} by {abs(pct)}% compared with the previous period."
                 )
 
-    top_share = sum((c.get("share_percent", 0.0) for c in cur_out[:3]), 0.0)
+    top_share = sum((c.get("share_percent", 0.0) for c in current[:3]), 0.0)
     return {
         "currency": cats["currency"],
         "date_from": start.isoformat() if start else None,
         "date_to": end.isoformat() if end else None,
-        "categories": cur_out,
+        "categories": current,
         "top_3_concentration_percent": round(top_share, 1),
         "change_insights": insights,
     }
@@ -251,14 +301,16 @@ def get_customer_analytics(
     business: Business, reference_date: date | None = None
 ) -> dict[str, Any]:
     rec = get_receivables_summary(business, reference_date)
+    linked = _tx_qs(business, None, None).filter(
+        direction=TransactionDirection.CREDIT, customer__isnull=False
+    )
     tx_rows = list(
-        _tx_qs(business, None, None)
-        .filter(direction=TransactionDirection.CREDIT, customer__isnull=False)
-        .values("customer_id", "customer__name")
+        linked.values("customer_id", "customer__name")
         .annotate(total_received=Sum("amount"), tx_count=Count("id"))
         .order_by("-total_received")[:10]
     )
-    total_linked = sum((r["total_received"] or Decimal("0.00") for r in tx_rows), Decimal("0.00"))
+    # every linked customer counts here, only the list below is cut to 10
+    total_linked = linked.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     top_customers = [
         {
             "customer_id": str(r["customer_id"]),
@@ -285,14 +337,15 @@ def get_supplier_analytics(
     business: Business, reference_date: date | None = None
 ) -> dict[str, Any]:
     pay = get_payables_summary(business, reference_date)
+    linked = _tx_qs(business, None, None).filter(
+        direction=TransactionDirection.DEBIT, supplier__isnull=False
+    )
     tx_rows = list(
-        _tx_qs(business, None, None)
-        .filter(direction=TransactionDirection.DEBIT, supplier__isnull=False)
-        .values("supplier_id", "supplier__name")
+        linked.values("supplier_id", "supplier__name")
         .annotate(total_paid=Sum("amount"), tx_count=Count("id"))
         .order_by("-total_paid")[:10]
     )
-    total_linked = sum((r["total_paid"] or Decimal("0.00") for r in tx_rows), Decimal("0.00"))
+    total_linked = linked.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     top_suppliers = [
         {
             "supplier_id": str(r["supplier_id"]),
