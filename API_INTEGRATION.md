@@ -21,11 +21,15 @@
 
 ---
 
-## 2. Error Normalization & Cancellation
+## 2. Centralized API Client, Error Normalization & Cancellation (Phase 6)
 
-- `src/api/client.ts` normalizes all `ApiErrorEnvelope` payloads into `NormalizedApiError` (`code`, `status`, `requestId`, `details`).
+- `src/api/endpoints.ts` defines the centralized `/api/v1/` path map (`API_ENDPOINTS`, with `encodeURIComponent` for dynamic IDs) and `NON_REFRESHABLE_ENDPOINTS`.
+- `src/api/client.ts` provides safe env resolution (`resolveApiBaseUrl`, `resolveApiTimeoutMs`), bounded `X-Request-ID` correlation headers matching Django's `RequestIdMiddleware`, optional `Idempotency-Key` support, `cleanQueryParams`, canonical envelope validation (`unwrapSuccessEnvelope` → `INVALID_RESPONSE` on malformed 200 payloads), `buildPaginatedResult`, and typed `requestEnvelope` / `requestData` / `requestPaginated` helpers.
+- `src/api/types.ts` defines `NormalizedApiError` with retry/auth/cancellation flags (`isCancelled`, `isNetworkError`, `isTimeoutError`, `isAuthError`, `isRetryable`), `getFieldErrors()` for DRF validation details, and the `isNormalizedApiError` type guard.
+- `src/api/index.ts` re-exports the centralized client, endpoints, types, and domain API modules while preserving direct module imports.
 - `AbortSignal` from TanStack Query (`queryFn: ({ signal }) => ...`) is passed to Axios for automatic cancellation on navigation or business switch.
-- On `401`, `apiClient` executes a single shared `POST /auth/token/refresh/` call and retries the failed request once before triggering session expiry logout.
+- On `401`, `apiClient` checks the normalized pathname against `NON_REFRESHABLE_ENDPOINTS`, executes a single shared `POST /auth/token/refresh/` call across concurrent requests, and retries each request once before triggering session expiry logout.
+- Interceptor, envelope, cancellation, idempotency, and single-flight refresh behaviors are covered in `frontend/src/test/phase6.test.ts`.
 
 ---
 
