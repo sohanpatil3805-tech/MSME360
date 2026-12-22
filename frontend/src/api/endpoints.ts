@@ -66,6 +66,22 @@ export const API_ENDPOINTS = {
       `/businesses/${segment(businessId)}/payables/summary/`,
     payablesAgeing: (businessId: string) =>
       `/businesses/${segment(businessId)}/payables/ageing/`,
+    analyticsOverview: (businessId: string) =>
+      `/businesses/${segment(businessId)}/analytics/overview/`,
+    analyticsRevenue: (businessId: string) =>
+      `/businesses/${segment(businessId)}/analytics/revenue/`,
+    analyticsExpenses: (businessId: string) =>
+      `/businesses/${segment(businessId)}/analytics/expenses/`,
+    analyticsCustomers: (businessId: string) =>
+      `/businesses/${segment(businessId)}/analytics/customers/`,
+    analyticsSuppliers: (businessId: string) =>
+      `/businesses/${segment(businessId)}/analytics/suppliers/`,
+    forecastRevenue: (businessId: string) =>
+      `/businesses/${segment(businessId)}/analytics/forecast/revenue/`,
+    forecastCashflow: (businessId: string) =>
+      `/businesses/${segment(businessId)}/analytics/forecast/cashflow/`,
+    forecastAccuracy: (businessId: string) =>
+      `/businesses/${segment(businessId)}/analytics/forecast/accuracy/`,
     inventory: (businessId: string) => `/businesses/${segment(businessId)}/inventory/`,
     inventoryDetail: (businessId: string, itemId: string) =>
       `/businesses/${segment(businessId)}/inventory/${segment(itemId)}/`,

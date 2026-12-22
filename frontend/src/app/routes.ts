@@ -50,6 +50,7 @@ export const ROUTES = {
 
   // Financial intelligence routes
   CASHFLOW: '/cashflow',
+  ANALYTICS: '/analytics',
   CREDIT_PASSPORT: '/credit-passport',
   INTELLIGENCE_FINANCIAL_HEALTH: '/intelligence/financial-health',
   INTELLIGENCE_CASH_FLOW: '/intelligence/cash-flow',
@@ -96,6 +97,7 @@ export const ROUTE_META: RouteMetadata[] = [
   { path: ROUTES.DATA_QUALITY, labelKey: 'nav.dataQuality', fallbackLabel: 'Data Quality', access: 'protected', parentPath: ROUTES.DASHBOARD },
 
   { path: ROUTES.CASHFLOW, labelKey: 'nav.cashFlow', fallbackLabel: 'Cash Flow', access: 'protected', parentPath: ROUTES.DASHBOARD },
+  { path: ROUTES.ANALYTICS, labelKey: 'nav.analytics', fallbackLabel: 'Analytics & Forecast', access: 'protected', parentPath: ROUTES.DASHBOARD },
   { path: ROUTES.CREDIT_PASSPORT, labelKey: 'nav.creditPassport', fallbackLabel: 'Credit Passport', access: 'protected', parentPath: ROUTES.DASHBOARD },
   { path: ROUTES.INTELLIGENCE_FINANCIAL_HEALTH, labelKey: 'nav.financialHealth', fallbackLabel: 'Financial Health', access: 'protected', parentPath: ROUTES.DASHBOARD },
   { path: ROUTES.INTELLIGENCE_CASH_FLOW, labelKey: 'nav.cashFlow', fallbackLabel: 'Cash Flow', access: 'protected', parentPath: ROUTES.DASHBOARD },
@@ -205,6 +207,11 @@ export const NAV_GROUPS: NavGroup[] = [
         labelKey: 'nav.cashFlow',
         icon: TrendingUp,
         matchPaths: [ROUTES.CASHFLOW, ROUTES.INTELLIGENCE_CASH_FLOW],
+      },
+      {
+        to: ROUTES.ANALYTICS,
+        labelKey: 'nav.analytics',
+        icon: TrendingUp,
       },
       {
         to: ROUTES.CREDIT_PASSPORT,

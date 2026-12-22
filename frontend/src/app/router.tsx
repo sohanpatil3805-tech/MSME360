@@ -41,6 +41,11 @@ const CashFlowPage = lazy(() =>
     default: m.CashFlowPage,
   })),
 );
+const AnalyticsPage = lazy(() =>
+  import('../features/analytics/AnalyticsPage').then((m) => ({
+    default: m.AnalyticsPage,
+  })),
+);
 const CashflowRescuePage = lazy(() =>
   import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
     default: m.CashflowRescuePage,
@@ -153,6 +158,7 @@ export const appRoutes: RouteObject[] = [
           { path: 'notifications', element: withSuspense(<NotificationsPage />) },
           { path: 'settings', element: withSuspense(<AccountSettingsPage />) },
           { path: 'cashflow', element: withSuspense(<CashFlowPage />) },
+          { path: 'analytics', element: withSuspense(<AnalyticsPage />) },
           { path: 'credit-passport', element: withSuspense(<CreditPassportPage />) },
           {
             path: 'intelligence/financial-health',

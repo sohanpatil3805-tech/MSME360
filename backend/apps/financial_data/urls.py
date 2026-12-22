@@ -2,6 +2,16 @@
 
 from django.urls import path
 
+from apps.financial_data.analytics_views import (
+    AnalyticsCustomersView,
+    AnalyticsExpensesView,
+    AnalyticsOverviewView,
+    AnalyticsRevenueView,
+    AnalyticsSuppliersView,
+    CashflowForecastView,
+    ForecastAccuracyView,
+    RevenueForecastView,
+)
 from apps.financial_data.cashflow_views import (
     CashflowCategoriesView,
     CashflowIndicatorsView,
@@ -79,6 +89,14 @@ urlpatterns = [
     path("receivables/ageing/", ReceivablesAgeingView.as_view(), name="receivables-ageing"),
     path("payables/summary/", PayablesSummaryView.as_view(), name="payables-summary"),
     path("payables/ageing/", PayablesAgeingView.as_view(), name="payables-ageing"),
+    path("analytics/overview/", AnalyticsOverviewView.as_view(), name="analytics-overview"),
+    path("analytics/revenue/", AnalyticsRevenueView.as_view(), name="analytics-revenue"),
+    path("analytics/expenses/", AnalyticsExpensesView.as_view(), name="analytics-expenses"),
+    path("analytics/customers/", AnalyticsCustomersView.as_view(), name="analytics-customers"),
+    path("analytics/suppliers/", AnalyticsSuppliersView.as_view(), name="analytics-suppliers"),
+    path("analytics/forecast/revenue/", RevenueForecastView.as_view(), name="analytics-forecast-revenue"),
+    path("analytics/forecast/cashflow/", CashflowForecastView.as_view(), name="analytics-forecast-cashflow"),
+    path("analytics/forecast/accuracy/", ForecastAccuracyView.as_view(), name="analytics-forecast-accuracy"),
     path("transactions/", TransactionListCreateView.as_view(), name="transaction-list-create"),
     path("transactions/<uuid:tx_id>/", TransactionDetailView.as_view(), name="transaction-detail"),
     path("inventory/", InventoryItemListCreateView.as_view(), name="inventory-list-create"),
