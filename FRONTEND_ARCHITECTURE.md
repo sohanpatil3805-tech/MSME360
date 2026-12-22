@@ -241,3 +241,22 @@ export function ExampleForm({ onSave }: { onSave: (data: ExampleFormValues) => P
    - Displays a disabled pending button (`aria-busy="true"`, `auth.signingOut` across EN/HI/MR), keeps the menu open until settled, and prevents repeated clicks.
    - `useAuth().logout()` and `TopBar` both guard errors so expired/failed logout calls still clear local auth state and cached queries and redirect to `/login`.
 3. **Tests**: `src/test/phase8.test.tsx` covers login rendering/autocomplete, invalid email blocking, Enter-key submission & pending state, `401` invalid credentials banner, inline `400` field errors, `NETWORK_ERROR`, `/register` navigation, pending logout duplicate prevention, and failed-logout recovery (complementing empty login validation in `src/test/phase3.test.tsx`).
+
+---
+
+## 10. JWT Lifecycle, Storage Trade-offs & Protected Routing (Phase 9)
+
+1. **Token storage strategy & trade-offs**:
+   - **Access token (15 min lifetime):** Held strictly in memory (`accessTokenRef` in `src/hooks/useAuth.tsx`) — never written to `localStorage` or `sessionStorage`.
+   - **Refresh token (7 day lifetime, rotating + blacklisted after rotation):** Stored in `sessionStorage` (`msme360.refresh_token`) — scoped to the browser tab and cleared on tab close, logout, or session expiration.
+   - **Security trade-off:** The existing Django SimpleJWT endpoints return tokens in JSON (`POST /auth/login/`, `/auth/register/`, `/auth/token/refresh/`, `/auth/logout/`) and do not yet issue HttpOnly refresh cookies. Keeping the refresh token in `sessionStorage` avoids `localStorage` cross-session persistence while matching the current backend and future mobile Bearer-token contract. Note that any JavaScript storage remains readable under XSS; migrating the web client to HttpOnly `SameSite` refresh cookies (with CSRF protection) is recommended before production hardening once backend cookie endpoints are approved.
+2. **Single-flight refresh & session expiration (`src/hooks/useAuth.tsx`, `src/api/client.ts`)**:
+   - Both `AuthProvider` (`inflightRefreshRef`) and `apiClient` (`inflightRefresh`) deduplicate concurrent refresh attempts so rotated refresh tokens are never submitted twice concurrently (protecting against parallel 401 responses and `React.StrictMode` double-mounts).
+   - `applyTokens` defensively preserves the existing refresh token if a deployment omits `refresh` in a non-rotating response.
+   - On `401`, `apiClient` refreshes once, updates `Authorization: Bearer <access>`, and retries the original request once (`_retry` prevents infinite loops). When concurrent 401s fail the same refresh cycle, `onSessionExpired` fires once via `sessionExpiredNotifiedForCurrentRefresh`.
+   - On initial mount with a stored refresh token, `AuthProvider` hydrates via `POST /api/v1/auth/token/refresh/` followed by `GET /api/v1/auth/me/`, clearing all auth/query state (and setting `sessionExpiredMessage` on `401`/`400`) if either step fails.
+3. **Protected & guest-only routing (`ProtectedRoute.tsx`, `GuestOnlyRoute.tsx`, `utils/authRedirect.ts`)**:
+   - `ProtectedRoute` displays a session-restoration loading state while `isInitializing` is `true`, and redirects unauthenticated users to `/login` preserving `pathname + search + hash` in `location.state.from`.
+   - `GuestOnlyRoute` wraps `/login` and `/register` inside `PublicLayout`, preventing auth-form flashes while `isInitializing` is `true` and redirecting authenticated users via `resolveSafeRedirect()` (which blocks external URLs, `//...`, `/login`, and `/register` loops).
+   - Unknown routes (`*`) remain accessible via `PublicLayout` + `NotFoundPage`.
+4. **Tests**: `src/test/phase9.test.tsx` covers `resolveSafeRedirect`, hydration loading & `/auth/me/` restore, non-rotating refresh fallback, `/auth/me/` failure cleanup, single `onSessionExpired` firing across concurrent failed 401s, single-retry anti-loop protection, `pathname+search+hash` redirect preservation, guest-only redirect without form flash, active-session expiry redirect, and retry success after refresh (complementing Phase 6/7/8 tests).

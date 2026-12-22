@@ -51,6 +51,7 @@ let activeLanguageGetter: (() => string) | null = null;
 let refreshTokenHandler: (() => Promise<string | null>) | null = null;
 let sessionExpiredHandler: (() => void) | null = null;
 let inflightRefresh: Promise<string | null> | null = null;
+let sessionExpiredNotifiedForCurrentRefresh = false;
 
 export function configureApiClient(options: ApiClientConfigOptions): void {
   if (options.getAccessToken !== undefined) accessTokenGetter = options.getAccessToken;
@@ -65,6 +66,7 @@ export function resetApiClientConfig(): void {
   refreshTokenHandler = null;
   sessionExpiredHandler = null;
   inflightRefresh = null;
+  sessionExpiredNotifiedForCurrentRefresh = false;
 }
 
 /**
@@ -302,8 +304,10 @@ apiClient.interceptors.response.use(
 
     if (error.response?.status === 401 && shouldAttemptRefresh(originalConfig)) {
       originalConfig!._retry = true;
+      let shouldNotifyExpired = false;
       try {
         if (!inflightRefresh) {
+          sessionExpiredNotifiedForCurrentRefresh = false;
           inflightRefresh = refreshTokenHandler!().finally(() => {
             inflightRefresh = null;
           });
@@ -313,10 +317,14 @@ apiClient.interceptors.response.use(
           setHeaderValue(originalConfig, 'Authorization', `Bearer ${nextAccessToken}`);
           return apiClient(originalConfig);
         }
+        shouldNotifyExpired = true;
       } catch {
-        // Fall through to session expiry handling.
+        shouldNotifyExpired = true;
       }
-      sessionExpiredHandler?.();
+      if (shouldNotifyExpired && !sessionExpiredNotifiedForCurrentRefresh) {
+        sessionExpiredNotifiedForCurrentRefresh = true;
+        sessionExpiredHandler?.();
+      }
     }
 
     return Promise.reject(normalizeAxiosError(error));

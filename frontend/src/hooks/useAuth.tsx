@@ -9,6 +9,7 @@ import {
   updateCurrentUser,
 } from '../api/auth';
 import { configureApiClient } from '../api/client';
+import { isNormalizedApiError } from '../api/types';
 import { DEMO_USER, isDemoModeConfigEnabled } from '../fixtures/demoData';
 import type {
   AuthTokens,
@@ -19,6 +20,11 @@ import type {
 } from '../types/api';
 
 const REFRESH_STORAGE_KEY = 'msme360.refresh_token';
+const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please sign in again.';
+
+function isExpiredAuthError(err: unknown): boolean {
+  return isNormalizedApiError(err) && (err.status === 401 || err.status === 400);
+}
 const DEMO_SESSION_KEY = 'msme360.demo_active';
 
 interface AuthContextValue {
@@ -84,6 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const demoModeAvailable = isDemoModeConfigEnabled();
   const accessTokenRef = useRef<string | null>(null);
   const refreshTokenRef = useRef<string | null>(readStoredRefresh());
+  const inflightRefreshRef = useRef<Promise<string | null> | null>(null);
 
   const [isDemoMode, setIsDemoMode] = useState<boolean>(readDemoActive);
   const [user, setUser] = useState<UserProfile | null>(() => (readDemoActive() ? DEMO_USER : null));
@@ -109,23 +116,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const applyTokens = useCallback((tokens: AuthTokens) => {
     accessTokenRef.current = tokens.access;
-    refreshTokenRef.current = tokens.refresh;
-    writeStoredRefresh(tokens.refresh);
+    if (tokens.refresh) {
+      refreshTokenRef.current = tokens.refresh;
+      writeStoredRefresh(tokens.refresh);
+    }
   }, []);
 
   const handleRefreshToken = useCallback(async (): Promise<string | null> => {
+    if (inflightRefreshRef.current) {
+      return inflightRefreshRef.current;
+    }
     const currentRefresh = refreshTokenRef.current;
     if (!currentRefresh) return null;
-    const nextTokens = await refreshAuthToken(currentRefresh);
-    applyTokens(nextTokens);
-    return nextTokens.access;
+
+    const refreshPromise = refreshAuthToken(currentRefresh)
+      .then((nextTokens) => {
+        applyTokens(nextTokens);
+        return nextTokens.access;
+      })
+      .finally(() => {
+        inflightRefreshRef.current = null;
+      });
+
+    inflightRefreshRef.current = refreshPromise;
+    return refreshPromise;
   }, [applyTokens]);
 
   useEffect(() => {
     configureApiClient({
       getAccessToken: () => accessTokenRef.current,
       onRefreshToken: handleRefreshToken,
-      onSessionExpired: () => clearAuthState('Your session has expired. Please sign in again.'),
+      onSessionExpired: () => clearAuthState(SESSION_EXPIRED_MESSAGE),
     });
     return () => {
       configureApiClient({
@@ -147,15 +168,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         const nextAccess = await handleRefreshToken();
+        if (controller.signal.aborted) return;
         if (!nextAccess) {
           clearAuthState();
           return;
         }
         const profile = await fetchCurrentUser(controller.signal);
+        if (controller.signal.aborted) return;
         setUser(profile);
-      } catch {
+      } catch (err) {
         if (!controller.signal.aborted) {
-          clearAuthState();
+          clearAuthState(isExpiredAuthError(err) ? SESSION_EXPIRED_MESSAGE : null);
         }
       } finally {
         if (!controller.signal.aborted) {

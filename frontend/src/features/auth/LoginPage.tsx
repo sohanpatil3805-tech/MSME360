@@ -18,6 +18,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useLanguageControl } from '../../hooks/useLanguageSync';
 import { LANGUAGE_OPTIONS } from '../../i18n';
 import { createLoginSchema, type LoginFormValues } from '../../lib/validation';
+import { resolveSafeRedirect } from '../../utils/authRedirect';
 import type { SupportedLanguage } from '../../types/api';
 
 const LOGIN_FIELD_NAMES = new Set<keyof LoginFormValues>(['email', 'password']);
@@ -57,7 +58,7 @@ export function LoginPage() {
     },
   });
 
-  const redirectTo = (location.state as { from?: string } | null)?.from || '/';
+  const redirectTo = resolveSafeRedirect(location.state);
 
   if (isAuthenticated) {
     return <Navigate to={redirectTo} replace />;

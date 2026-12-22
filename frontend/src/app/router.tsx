@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
+import { GuestOnlyRoute } from '../components/layout/GuestOnlyRoute';
 import { NotFoundPage } from '../components/layout/NotFoundPage';
 import { ProtectedRoute } from '../components/layout/ProtectedRoute';
 import { PublicLayout } from '../components/layout/PublicLayout';
@@ -105,12 +106,17 @@ function withSuspense(node: ReactNode) {
 }
 
 export const appRoutes: RouteObject[] = [
-  // Public routes
+  // Public guest-only authentication routes
   {
     element: <PublicLayout />,
     children: [
-      { path: ROUTES.LOGIN, element: withSuspense(<LoginPage />) },
-      { path: ROUTES.REGISTER, element: withSuspense(<RegisterPage />) },
+      {
+        element: <GuestOnlyRoute />,
+        children: [
+          { path: ROUTES.LOGIN, element: withSuspense(<LoginPage />) },
+          { path: ROUTES.REGISTER, element: withSuspense(<RegisterPage />) },
+        ],
+      },
     ],
   },
 
