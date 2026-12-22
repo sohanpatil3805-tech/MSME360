@@ -222,7 +222,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: ROUTES.INTELLIGENCE_FINANCIAL_HEALTH, labelKey: 'nav.financialHealth', icon: HeartPulse },
       { to: ROUTES.INTELLIGENCE_CASHFLOW_RESCUE, labelKey: 'nav.cashflowRescue', icon: LifeBuoy },
       { to: ROUTES.INTELLIGENCE_STRESS_RADAR, labelKey: 'nav.stressRadar', icon: Radar },
-      { to: ROUTES.INTELLIGENCE_DIGITAL_TWIN, labelKey: 'nav.digitalTwin', icon: Cpu, comingSoon: true },
+      { to: ROUTES.INTELLIGENCE_DIGITAL_TWIN, labelKey: 'nav.digitalTwin', icon: Cpu },
       { to: ROUTES.INTELLIGENCE_LENDER_INVESTIGATION, labelKey: 'nav.lenderInvestigation', icon: SearchCheck, comingSoon: true },
     ],
   },

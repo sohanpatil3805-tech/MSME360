@@ -683,8 +683,8 @@ export function DashboardPage() {
             title={t('dashboard.charts.forecastScenarioTitle')}
             subtitle={t('dashboard.charts.forecastScenarioSub')}
             isEmpty
-            emptyTitle="Forecasting & Digital Twin pending"
-            emptyBody="Historical vs. forecast confidence bands and what-if simulations connect in later phases."
+            emptyTitle="Shown on the Digital Twin page"
+            emptyBody="Open Digital Twin in the menu to compare a scenario with the baseline forecast."
             heightClass="h-56"
           >
             <ForecastScenarioChart data={[]} currency={currency} />

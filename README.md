@@ -23,6 +23,7 @@
 | [FINANCIAL_HEALTH_SCORING.md](./FINANCIAL_HEALTH_SCORING.md) | Phase 18 scoring rules, weights, missing data handling, API and limitations |
 | [CREDIT_PASSPORT.md](./CREDIT_PASSPORT.md) | Phase 19 credit passport contents, API, evidence sources, export and limitations |
 | [CASHFLOW_RESCUE_AND_STRESS_RADAR.md](./docs/CASHFLOW_RESCUE_AND_STRESS_RADAR.md) | Phase 20 stress indicators, rescue priorities, API and limitations |
+| [BUSINESS_DIGITAL_TWIN_AND_GROWTH_ADVISOR.md](./docs/BUSINESS_DIGITAL_TWIN_AND_GROWTH_ADVISOR.md) | Phase 21 scenario rules, loan estimates, growth advice, API and limitations |
 | [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) | 8 gated phases covering all 20 modules, dependency graph, and risk register |
 
 ---

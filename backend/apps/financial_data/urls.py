@@ -51,6 +51,11 @@ from apps.financial_data.stress_views import (
     StressIndicatorDetailView,
     StressIndicatorListView,
 )
+from apps.financial_data.twin_views import (
+    DigitalTwinBaselineView,
+    DigitalTwinSimulateView,
+    GrowthAdvisorView,
+)
 from apps.financial_data.views import (
     DataSourceDetailView,
     DataSourceListCreateView,
@@ -135,6 +140,17 @@ urlpatterns = [
         StressIndicatorDetailView.as_view(),
         name="stress-indicator-detail",
     ),
+    path(
+        "digital-twin/baseline/",
+        DigitalTwinBaselineView.as_view(),
+        name="digital-twin-baseline",
+    ),
+    path(
+        "digital-twin/simulate/",
+        DigitalTwinSimulateView.as_view(),
+        name="digital-twin-simulate",
+    ),
+    path("growth-advisor/", GrowthAdvisorView.as_view(), name="growth-advisor"),
     path("transactions/", TransactionListCreateView.as_view(), name="transaction-list-create"),
     path("transactions/<uuid:tx_id>/", TransactionDetailView.as_view(), name="transaction-detail"),
     path("inventory/", InventoryItemListCreateView.as_view(), name="inventory-list-create"),

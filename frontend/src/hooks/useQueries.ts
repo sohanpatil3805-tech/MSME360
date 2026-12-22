@@ -2,6 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addBusinessMember, createBusiness, listBusinessMembers, updateBusiness } from '../api/businesses';
 import { getBusinessStress, getCashflowRescue } from '../api/businessStress';
 import { getCreditPassport } from '../api/creditPassport';
+import {
+  getGrowthAdvice,
+  getTwinBaseline,
+  runSimulation,
+  type HorizonMonths,
+  type SimulationRequest,
+} from '../api/digitalTwin';
 import { getFinancialHealth } from '../api/financialHealth';
 import {
   createDataSource,
@@ -518,5 +525,33 @@ export function useBusinessStressQuery(businessId: string | null) {
     queryKey: ['business', businessId, 'stress-radar'],
     queryFn: ({ signal }) => getBusinessStress(businessId!, signal),
     enabled: Boolean(businessId) && !isDemoMode,
+  });
+}
+
+export function useTwinBaselineQuery(businessId: string | null, horizon: HorizonMonths) {
+  const { isDemoMode } = useAuth();
+  return useQuery({
+    queryKey: ['business', businessId, 'digital-twin', horizon],
+    queryFn: ({ signal }) => getTwinBaseline(businessId!, horizon, signal),
+    enabled: Boolean(businessId) && !isDemoMode,
+    // keeps the page in place while another horizon loads, but only for the same business
+    placeholderData: (previous, query) =>
+      query?.queryKey[1] === businessId ? previous : undefined,
+  });
+}
+
+export function useGrowthAdviceQuery(businessId: string | null) {
+  const { isDemoMode } = useAuth();
+  return useQuery({
+    queryKey: ['business', businessId, 'growth-advisor'],
+    queryFn: ({ signal }) => getGrowthAdvice(businessId!, signal),
+    enabled: Boolean(businessId) && !isDemoMode,
+  });
+}
+
+// nothing is saved on the server, so no other query has to be refreshed
+export function useSimulationMutation(businessId: string | null) {
+  return useMutation({
+    mutationFn: (scenario: SimulationRequest) => runSimulation(businessId!, scenario),
   });
 }

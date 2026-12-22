@@ -56,4 +56,6 @@ The credit passport was added in Phase 19 as `GET /api/v1/businesses/{id}/credit
 
 Cashflow Rescue was added in Phase 20 as `GET /api/v1/businesses/{id}/cashflow-rescue/`, query key `['business', id, 'cashflow-rescue']`.
 
-*(Phases 6–8 subsequently add `/digital-twin/`, `/simulations/`, and `/lender/cases/`.)*
+The Digital Twin and Growth Advisor were added in Phase 21 as `GET .../digital-twin/baseline/` (query key `['business', id, 'digital-twin', horizon]`), `POST .../digital-twin/simulate/` (a mutation without cache changes, because nothing is saved) and `GET .../growth-advisor/` (query key `['business', id, 'growth-advisor']`).
+
+`/lender/cases/` is still planned.

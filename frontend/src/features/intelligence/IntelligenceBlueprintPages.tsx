@@ -1,5 +1,4 @@
 import {
-  Cpu,
   SearchCheck,
   ShieldCheck,
   TrendingUp,
@@ -80,25 +79,6 @@ function IntelligenceBlueprint({
         body="This workspace layout is ready for integration. Authoritative financial scores, predictions, and recommendations will populate once the backend intelligence engine is implemented in the next phases."
       />
     </div>
-  );
-}
-
-export function DigitalTwinPage() {
-  return (
-    <IntelligenceBlueprint
-      title="Business Digital Twin & What-If Simulator"
-      subtitle="Deterministic parameterized business state model for testing decisions without mutating live financial records."
-      targetPhase="Phase 7"
-      plannedEndpoint="POST /api/v1/businesses/{id}/simulations/"
-      icon={Cpu}
-      showForecastChartSlot
-      capabilities={[
-        'Interactive scenario controls (revenue shock, price change, cost shift)',
-        'Baseline versus simulated cash flow & zero-cash runway comparison',
-        'Payment delay & receivable collection speed simulations',
-        'New borrowing / EMI affordability simulations',
-      ]}
-    />
   );
 }
 

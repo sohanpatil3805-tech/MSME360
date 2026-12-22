@@ -193,8 +193,17 @@
 
 Details are in [CASHFLOW_RESCUE_AND_STRESS_RADAR.md](./docs/CASHFLOW_RESCUE_AND_STRESS_RADAR.md).
 
+### 3.10 Digital Twin and Growth Advisor (`apps.financial_data`)
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/v1/businesses/{id}/digital-twin/baseline/` | Members only | Recorded averages, balances and the baseline forecast |
+| `POST` | `/api/v1/businesses/{id}/digital-twin/simulate/` | Members only | Compares a scenario with the baseline. Nothing is saved |
+| `GET` | `/api/v1/businesses/{id}/growth-advisor/` | Members only | Growth opportunities and warnings |
+
+Details are in [BUSINESS_DIGITAL_TWIN_AND_GROWTH_ADVISOR.md](./docs/BUSINESS_DIGITAL_TWIN_AND_GROWTH_ADVISOR.md).
+
 ---
 
 ## 4. Planned Future Endpoints (Phases 3–8)
 
-OCR extraction jobs, reconciliation matching runs, working capital analytics, cash-flow forecasting, Digital Twin, What-if Simulator, and Lender Investigation Dashboard endpoints are documented in [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) and deferred to Phases 3–8.
+OCR extraction jobs, reconciliation matching runs, working capital analytics, cash-flow forecasting, and Lender Investigation Dashboard endpoints are documented in [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) and deferred to Phases 3–8.

@@ -38,6 +38,7 @@ HORIZON_MONTHS: dict[str, int] = {
     "90d": 3,
     "6m": 6,
     "180d": 6,
+    "12m": 12,
 }
 
 MIN_FORECAST_MONTHS = 3

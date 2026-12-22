@@ -57,7 +57,7 @@ const CreditPassportPage = lazy(() =>
   })),
 );
 const DigitalTwinPage = lazy(() =>
-  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+  import('../features/digital-twin/DigitalTwinPage').then((m) => ({
     default: m.DigitalTwinPage,
   })),
 );

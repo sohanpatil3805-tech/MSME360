@@ -8,6 +8,4 @@ Future packages:
 - counterparty.py     (Phase 5: concentration & payment-delay analytics)
 - inventory.py        (Phase 5: turnover & slow-moving stock proxy)
 - roadmap.py          (Phase 6: factor-gap to action recommendations)
-- digital_twin.py     (Phase 7: parameterized business state model)
-- simulation.py       (Phase 7: deterministic what-if scenario deltas)
 """

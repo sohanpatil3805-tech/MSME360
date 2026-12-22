@@ -89,6 +89,12 @@ export const API_ENDPOINTS = {
     cashflowRescue: (businessId: string) =>
       `/businesses/${segment(businessId)}/cashflow-rescue/`,
     stressRadar: (businessId: string) => `/businesses/${segment(businessId)}/stress-radar/`,
+    digitalTwinBaseline: (businessId: string) =>
+      `/businesses/${segment(businessId)}/digital-twin/baseline/`,
+    digitalTwinSimulate: (businessId: string) =>
+      `/businesses/${segment(businessId)}/digital-twin/simulate/`,
+    growthAdvisor: (businessId: string) =>
+      `/businesses/${segment(businessId)}/growth-advisor/`,
     inventory: (businessId: string) => `/businesses/${segment(businessId)}/inventory/`,
     inventoryDetail: (businessId: string, itemId: string) =>
       `/businesses/${segment(businessId)}/inventory/${segment(itemId)}/`,

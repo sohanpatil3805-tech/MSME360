@@ -38,6 +38,7 @@ export function formatEvidence(item: HealthEvidence, currency: string): string {
   if (item.unit === 'money') return formatCurrencyFull(item.value, currency);
   if (item.unit === 'percent') return `${item.value}%`;
   if (item.unit === 'days') return `${item.value} days`;
+  if (item.unit === 'times') return `${item.value} times`;
   return String(item.value);
 }
 
