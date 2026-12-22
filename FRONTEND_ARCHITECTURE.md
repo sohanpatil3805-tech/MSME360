@@ -208,3 +208,20 @@ export function ExampleForm({ onSave }: { onSave: (data: ExampleFormValues) => P
    - Add the message key under `validation.*` or `forms.*` in `src/i18n/locales/{en,mr,hi}/translation.json`.
    - Expose a resolver in `src/lib/validation/messages.ts` via `i18n.t('validation.yourKey', { defaultValue: '...' })`.
    - Build schemas inside a factory (e.g. `createMySchema()`) so active locale translations are picked up at validation time.
+
+---
+
+## 8. Registration Interface (Phase 7)
+
+1. **Page & layout**: `src/features/auth/RegisterPage.tsx` renders inside `PublicLayout` at `/register` using reusable `FormInput`, `FormPasswordInput`, `FormSelect`, `FormGroup`, `FormActions`, `Card`, and `ErrorBanner` components, with a link to `/login`.
+2. **Backend contract (`POST /api/v1/auth/register/`)**:
+   - Sends `{ email, password, first_name, last_name, phone_number, preferred_language, role }` via `useAuth().register()` → `registerAccount()` → centralized `apiClient`.
+   - Blank optional `phone_number` is normalized to `null`; `first_name`, `last_name`, and `email` are trimmed. Passwords are never logged.
+   - `201 Created` returns `{ user, tokens: { access, refresh } }`, stores the authenticated session, syncs UI language, and navigates to `/` (which resolves to `/dashboard`).
+3. **Validation & error handling**:
+   - `createRegisterSchema()` in `src/lib/validation/authSchemas.ts` enforces backend serializer limits (`first_name ≤ 75`, `last_name ≤ 75`, `email ≤ 254`, `phone_number ≤ 20`, `10 ≤ password ≤ 128`), optional international phone format, and password confirmation.
+   - Inputs include semantic `autoComplete` hints (`given-name`, `family-name`, `email`, `tel`, `new-password`).
+   - Backend `400 VALIDATION_ERROR` field details are extracted via `NormalizedApiError.getFieldErrors()` and mapped inline onto matching React Hook Form fields via `setError(...)` (focusing the first failing field).
+   - Duplicate email (`409 CONFLICT`), unmapped validation errors, `PERMISSION_DENIED`, and `NETWORK_ERROR` / `TIMEOUT` failures render in `ErrorBanner` while preserving entered fields.
+   - React Hook Form's `isSubmitting` state disables the submit button via `FormActions` (`aria-busy="true"`) to prevent duplicate submissions during pending requests.
+4. **Tests**: `src/test/phase7.test.tsx` verifies field rendering/autocomplete, empty and invalid validation, exact payload & pending-state duplicate prevention, auto-auth redirect, inline server field-error mapping, `409 CONFLICT` and `NETWORK_ERROR` banner handling, field preservation, and `/login` navigation (complementing password length/mismatch coverage in `src/test/phase3.test.tsx`).

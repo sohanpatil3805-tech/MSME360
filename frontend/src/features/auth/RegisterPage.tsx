@@ -4,7 +4,7 @@ import { Activity, Globe } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { NormalizedApiError } from '../../api/types';
+import { isNormalizedApiError, NormalizedApiError } from '../../api/types';
 import {
   FormActions,
   FormGroup,
@@ -14,7 +14,7 @@ import {
 } from '../../components/forms';
 import { useInsidePublicLayout } from '../../components/layout/PublicLayout';
 import { Card, CardBody } from '../../components/ui/Card';
-import { ErrorState } from '../../components/ui/ErrorState';
+import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { useAuth } from '../../hooks/useAuth';
 import { useLanguageControl } from '../../hooks/useLanguageSync';
 import { LANGUAGE_OPTIONS } from '../../i18n';
@@ -24,6 +24,16 @@ import {
 } from '../../lib/validation';
 import type { SupportedLanguage } from '../../types/api';
 
+const REGISTER_FIELD_NAMES = new Set<keyof RegisterFormValues>([
+  'first_name',
+  'last_name',
+  'email',
+  'phone_number',
+  'preferred_language',
+  'role',
+  'password',
+]);
+
 export function RegisterPage() {
   const { t } = useTranslation();
   const insidePublicLayout = useInsidePublicLayout();
@@ -31,7 +41,7 @@ export function RegisterPage() {
   const { isAuthenticated, register } = useAuth();
   const { currentLanguage, setLanguage } = useLanguageControl();
 
-  const [apiError, setApiError] = useState<Error | null>(null);
+  const [apiError, setApiError] = useState<NormalizedApiError | null>(null);
 
   const schema = useMemo(() => {
     void currentLanguage;
@@ -40,6 +50,8 @@ export function RegisterPage() {
   const {
     register: registerField,
     handleSubmit,
+    setError,
+    clearErrors,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
@@ -61,6 +73,7 @@ export function RegisterPage() {
   }
 
   const onSubmit = async (values: RegisterFormValues) => {
+    clearErrors();
     setApiError(null);
 
     try {
@@ -76,11 +89,34 @@ export function RegisterPage() {
       void setLanguage(values.preferred_language);
       navigate('/', { replace: true });
     } catch (err) {
-      setApiError(
-        err instanceof Error
-          ? err
-          : new NormalizedApiError({ message: 'Registration failed', code: 'REGISTER_ERROR' }),
-      );
+      const normalized = isNormalizedApiError(err)
+        ? err
+        : new NormalizedApiError({
+            message: err instanceof Error ? err.message : 'Registration failed.',
+            code: 'REGISTER_ERROR',
+          });
+
+      const fieldErrors = normalized.getFieldErrors();
+      const entries = Object.entries(fieldErrors);
+      let mappedCount = 0;
+      let hasUnmappedError = false;
+
+      for (const [field, message] of entries) {
+        if (REGISTER_FIELD_NAMES.has(field as keyof RegisterFormValues)) {
+          setError(
+            field as keyof RegisterFormValues,
+            { type: 'server', message },
+            { shouldFocus: mappedCount === 0 },
+          );
+          mappedCount += 1;
+        } else {
+          hasUnmappedError = true;
+        }
+      }
+
+      if (mappedCount === 0 || hasUnmappedError || normalized.code !== 'VALIDATION_ERROR') {
+        setApiError(normalized);
+      }
     }
   };
 
@@ -97,12 +133,13 @@ export function RegisterPage() {
               </p>
             </div>
 
-            {apiError && <ErrorState error={apiError} />}
+            {apiError && <ErrorBanner error={apiError} />}
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
               <FormGroup cols={2}>
                 <FormInput
                   id="reg-first-name"
+                  autoComplete="given-name"
                   label={t('auth.firstName')}
                   required
                   error={errors.first_name?.message}
@@ -111,6 +148,7 @@ export function RegisterPage() {
 
                 <FormInput
                   id="reg-last-name"
+                  autoComplete="family-name"
                   label={t('auth.lastName')}
                   error={errors.last_name?.message}
                   {...registerField('last_name')}
@@ -132,6 +170,7 @@ export function RegisterPage() {
                 <FormInput
                   id="reg-phone"
                   type="tel"
+                  autoComplete="tel"
                   label={t('auth.phoneNumber')}
                   placeholder="+919800000000"
                   error={errors.phone_number?.message}
