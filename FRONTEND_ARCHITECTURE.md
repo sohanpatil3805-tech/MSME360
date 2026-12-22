@@ -7,7 +7,7 @@
 ## 1. Architectural Principles
 
 1. **Zero backend financial logic in the browser**: Authoritative financial ratios, health scores, credit readiness scores, working capital estimates, stress signals, forecasts, and simulations belong exclusively in Python (`backend/domain/`). The frontend handles presentation formatting (`src/utils/currency.ts`, `src/utils/format.ts`) and explicitly scoped ledger visualization mapping (`src/features/dashboard/adapters.ts`).
-2. **Honest intelligence states**: Unimplemented intelligence modules (`Cash Flow Forecasting`, `Working Capital`, `Cashflow Rescue`, `Business Stress Radar`, `Digital Twin`, `Lender Investigation`) display informative pending-backend states rather than fabricated numbers or random data.
+2. **Honest intelligence states**: Unimplemented intelligence modules (`Cash Flow Forecasting`, `Working Capital`, `Digital Twin`, `Lender Investigation`) display informative pending-backend states rather than fabricated numbers or random data.
 3. **Business-scoped server state & isolation**: Every business-specific query in `src/hooks/useQueries.ts` is keyed under `['business', businessId, ...]` and passes `AbortSignal` to Axios. Switching businesses in `BusinessProvider` (`src/hooks/useBusiness.tsx`) removes the previous business's cached queries so stale cross-tenant data never renders.
 4. **Website-first responsive layout**: Persistent collapsible deep-slate desktop sidebar (`AppShell` + `Sidebar`), slide-over mobile/tablet drawer, adaptive grids, and horizontally scrollable `FinancialTable` components.
 
@@ -46,7 +46,8 @@ frontend/src/
 │   ├── data-sources/        # DataSourcesPage (metadata registry)
 │   ├── notifications/       # NotificationsPage & preferences
 │   ├── settings/            # AccountSettingsPage (profile, language, API diagnostics)
-│   └── intelligence/        # Cashflow Rescue, Stress Radar, Digital Twin, Cash Flow, Lender Investigation blueprint pages
+│   ├── business-stress/     # StressRadarPage, CashflowRescuePage
+│   └── intelligence/        # Digital Twin, Cash Flow, Lender Investigation blueprint pages
 ├── fixtures/
 │   └── demoData.ts          # Dev-only deterministic fixtures (explicitly gated by VITE_ENABLE_DEMO_MODE=true in DEV)
 ├── hooks/

@@ -86,6 +86,9 @@ export const API_ENDPOINTS = {
       `/businesses/${segment(businessId)}/analytics/financial-health/`,
     creditPassport: (businessId: string) =>
       `/businesses/${segment(businessId)}/credit-passport/`,
+    cashflowRescue: (businessId: string) =>
+      `/businesses/${segment(businessId)}/cashflow-rescue/`,
+    stressRadar: (businessId: string) => `/businesses/${segment(businessId)}/stress-radar/`,
     inventory: (businessId: string) => `/businesses/${segment(businessId)}/inventory/`,
     inventoryDetail: (businessId: string, itemId: string) =>
       `/businesses/${segment(businessId)}/inventory/${segment(itemId)}/`,

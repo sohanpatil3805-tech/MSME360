@@ -48,10 +48,12 @@ The following backend capabilities do **not** exist in Phase 2 and are required 
 
 ### Phase 5 — Operational Risk, Stress & OCR/Reconciliation
 8. **Invoice OCR & Reconciliation**: `POST /businesses/{id}/invoices/{invId}/extract/` and `/reconciliation/runs/`.
-9. **Business Stress Radar**: `GET /api/v1/businesses/{id}/stress-radar/signals/` and `POST .../acknowledge/`.
+9. **Business Stress Radar**: done in Phase 20 as `GET /api/v1/businesses/{id}/stress-radar/`, query key `['business', id, 'stress-radar']`. Acknowledging alerts is not built.
 10. **Customer & Supplier Risk + Inventory Intelligence**: `GET /api/v1/businesses/{id}/counterparty-risk/` and `/inventory/insights/`.
 11. **Automated Alert Generation**: Backend triggers generating `OVERDUE_INVOICE`, `CASHFLOW_RISK`, and `CREDIT_READINESS` notifications on real data events.
 
 The credit passport was added in Phase 19 as `GET /api/v1/businesses/{id}/credit-passport/`, query key `['business', id, 'credit-passport']`.
 
-*(Phases 6–8 subsequently add `/rescue-plans/`, `/digital-twin/`, `/simulations/`, and `/lender/cases/`.)*
+Cashflow Rescue was added in Phase 20 as `GET /api/v1/businesses/{id}/cashflow-rescue/`, query key `['business', id, 'cashflow-rescue']`.
+
+*(Phases 6–8 subsequently add `/digital-twin/`, `/simulations/`, and `/lender/cases/`.)*

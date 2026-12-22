@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addBusinessMember, createBusiness, listBusinessMembers, updateBusiness } from '../api/businesses';
+import { getBusinessStress, getCashflowRescue } from '../api/businessStress';
 import { getCreditPassport } from '../api/creditPassport';
 import { getFinancialHealth } from '../api/financialHealth';
 import {
@@ -498,6 +499,24 @@ export function useCreditPassportQuery(businessId: string | null) {
   return useQuery({
     queryKey: ['business', businessId, 'credit-passport'],
     queryFn: ({ signal }) => getCreditPassport(businessId!, signal),
+    enabled: Boolean(businessId) && !isDemoMode,
+  });
+}
+
+export function useCashflowRescueQuery(businessId: string | null) {
+  const { isDemoMode } = useAuth();
+  return useQuery({
+    queryKey: ['business', businessId, 'cashflow-rescue'],
+    queryFn: ({ signal }) => getCashflowRescue(businessId!, signal),
+    enabled: Boolean(businessId) && !isDemoMode,
+  });
+}
+
+export function useBusinessStressQuery(businessId: string | null) {
+  const { isDemoMode } = useAuth();
+  return useQuery({
+    queryKey: ['business', businessId, 'stress-radar'],
+    queryFn: ({ signal }) => getBusinessStress(businessId!, signal),
     enabled: Boolean(businessId) && !isDemoMode,
   });
 }

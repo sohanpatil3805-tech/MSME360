@@ -590,7 +590,7 @@ export function DashboardPage() {
                   <EmptyState
                     icon={<AlertCircle className="h-5 w-5" />}
                     title="No active operational alerts"
-                    body="Automated stress radar and cash-flow risk alerts connect once analytics endpoints are live."
+                    body="Open the Stress Radar for early warning signs in the recorded data."
                   />
                 )}
               </>

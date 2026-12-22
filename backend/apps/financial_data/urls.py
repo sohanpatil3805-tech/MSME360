@@ -43,6 +43,14 @@ from apps.financial_data.quality_views import (
     ReconciliationRunView,
     ReconciliationSummaryView,
 )
+from apps.financial_data.stress_views import (
+    BusinessStressView,
+    CashflowRescueView,
+    RescueRecommendationDetailView,
+    RescueRecommendationListView,
+    StressIndicatorDetailView,
+    StressIndicatorListView,
+)
 from apps.financial_data.views import (
     DataSourceDetailView,
     DataSourceListCreateView,
@@ -105,6 +113,28 @@ urlpatterns = [
         name="analytics-financial-health",
     ),
     path("credit-passport/", CreditPassportView.as_view(), name="credit-passport"),
+    path("cashflow-rescue/", CashflowRescueView.as_view(), name="cashflow-rescue"),
+    path(
+        "cashflow-rescue/recommendations/",
+        RescueRecommendationListView.as_view(),
+        name="rescue-recommendation-list",
+    ),
+    path(
+        "cashflow-rescue/recommendations/<str:recommendation_id>/",
+        RescueRecommendationDetailView.as_view(),
+        name="rescue-recommendation-detail",
+    ),
+    path("stress-radar/", BusinessStressView.as_view(), name="stress-radar"),
+    path(
+        "stress-radar/indicators/",
+        StressIndicatorListView.as_view(),
+        name="stress-indicator-list",
+    ),
+    path(
+        "stress-radar/indicators/<str:indicator_key>/",
+        StressIndicatorDetailView.as_view(),
+        name="stress-indicator-detail",
+    ),
     path("transactions/", TransactionListCreateView.as_view(), name="transaction-list-create"),
     path("transactions/<uuid:tx_id>/", TransactionDetailView.as_view(), name="transaction-detail"),
     path("inventory/", InventoryItemListCreateView.as_view(), name="inventory-list-create"),

@@ -7,9 +7,7 @@ Future packages:
 - cashflow.py         (Phase 4: inflow/outflow aggregates & baseline run-rate forecast)
 - counterparty.py     (Phase 5: concentration & payment-delay analytics)
 - inventory.py        (Phase 5: turnover & slow-moving stock proxy)
-- stress_radar.py     (Phase 5: threshold & drift warning signals)
 - roadmap.py          (Phase 6: factor-gap to action recommendations)
 - digital_twin.py     (Phase 7: parameterized business state model)
 - simulation.py       (Phase 7: deterministic what-if scenario deltas)
-- rescue.py           (Phase 7: prioritized cashflow recovery options)
 """

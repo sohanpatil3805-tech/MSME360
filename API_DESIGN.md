@@ -185,6 +185,14 @@
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/businesses/{id}/credit-passport/` | Members only | Business profile, totals, evidence and the Phase 18 assessment, see [CREDIT_PASSPORT.md](./CREDIT_PASSPORT.md) |
 
+### 3.9 Cashflow Rescue and Stress Radar (`apps.financial_data`)
+| Method | Path | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/businesses/{id}/cashflow-rescue/` | Members only | Checks and recommendations. Also `recommendations/` and `recommendations/{recommendation_id}/` |
+| `GET` | `/api/v1/businesses/{id}/stress-radar/` | Members only | Stress score and indicators. Also `indicators/` and `indicators/{key}/` |
+
+Details are in [CASHFLOW_RESCUE_AND_STRESS_RADAR.md](./docs/CASHFLOW_RESCUE_AND_STRESS_RADAR.md).
+
 ---
 
 ## 4. Planned Future Endpoints (Phases 3–8)

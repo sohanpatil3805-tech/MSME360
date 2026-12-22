@@ -1,10 +1,13 @@
 import type { HealthCategoryCode } from '../../api/financialHealth';
+import type { StatusTone } from '../../components/ui/StatusBadge';
 import { categoryTone } from './helpers';
 
 interface ScoreGaugeProps {
   score: number | null;
   max: number;
-  category: { code: HealthCategoryCode; label: string };
+  category: { code: string; label: string };
+  title?: string;
+  tone?: StatusTone;
 }
 
 const RADIUS = 52;
@@ -14,14 +17,21 @@ const STROKES: Record<string, string> = {
   positive: 'stroke-positive',
   warn: 'stroke-warn',
   danger: 'stroke-danger',
+  brand: 'stroke-brand',
 };
 
-export function ScoreGauge({ score, max, category }: ScoreGaugeProps) {
+export function ScoreGauge({
+  score,
+  max,
+  category,
+  title = 'Financial health score',
+  tone = categoryTone(category.code as HealthCategoryCode),
+}: ScoreGaugeProps) {
   const filled = score === null ? 0 : (score / max) * LENGTH;
   const label =
     score === null
-      ? 'Financial health score not available'
-      : `Financial health score ${score} out of ${max}, ${category.label}`;
+      ? `${title} not available`
+      : `${title} ${score} out of ${max}, ${category.label}`;
 
   return (
     <div role="img" aria-label={label} className="relative h-40 w-40 shrink-0">
@@ -36,7 +46,7 @@ export function ScoreGauge({ score, max, category }: ScoreGaugeProps) {
             strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray={`${filled} ${LENGTH}`}
-            className={STROKES[categoryTone(category.code)] ?? 'stroke-ink-subtle'}
+            className={STROKES[tone] ?? 'stroke-ink-subtle'}
           />
         )}
       </svg>

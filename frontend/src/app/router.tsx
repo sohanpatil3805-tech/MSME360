@@ -47,7 +47,7 @@ const AnalyticsPage = lazy(() =>
   })),
 );
 const CashflowRescuePage = lazy(() =>
-  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+  import('../features/business-stress/CashflowRescuePage').then((m) => ({
     default: m.CashflowRescuePage,
   })),
 );
@@ -72,7 +72,7 @@ const LenderInvestigationPage = lazy(() =>
   })),
 );
 const StressRadarPage = lazy(() =>
-  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+  import('../features/business-stress/StressRadarPage').then((m) => ({
     default: m.StressRadarPage,
   })),
 );

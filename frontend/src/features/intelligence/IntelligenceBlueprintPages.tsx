@@ -1,7 +1,5 @@
 import {
   Cpu,
-  LifeBuoy,
-  Radar,
   SearchCheck,
   ShieldCheck,
   TrendingUp,
@@ -82,42 +80,6 @@ function IntelligenceBlueprint({
         body="This workspace layout is ready for integration. Authoritative financial scores, predictions, and recommendations will populate once the backend intelligence engine is implemented in the next phases."
       />
     </div>
-  );
-}
-
-export function CashflowRescuePage() {
-  return (
-    <IntelligenceBlueprint
-      title="Cashflow Rescue Engine"
-      subtitle="Prioritized liquidity recovery actions based on overdue receivables, trapped working capital, and upcoming outflows."
-      targetPhase="Phase 7"
-      plannedEndpoint="POST /api/v1/businesses/{id}/rescue-plans/"
-      icon={LifeBuoy}
-      capabilities={[
-        'Overdue receivables prioritization by recoverable cash & counterparty',
-        'Trapped working capital identification (DSO / DPO / slow stock)',
-        'Actionable payment follow-up sequences & runway impact estimates',
-        'Linked directly to verified invoices and customer records',
-      ]}
-    />
-  );
-}
-
-export function StressRadarPage() {
-  return (
-    <IntelligenceBlueprint
-      title="Business Stress Radar"
-      subtitle="Early-warning liquidity, concentration, margin, and debt-service risk signals grounded in verified evidence."
-      targetPhase="Phase 5"
-      plannedEndpoint="GET /api/v1/businesses/{id}/stress-radar/signals/"
-      icon={Radar}
-      capabilities={[
-        'Early-warning indicators (runway drop, EMI coverage erosion, customer concentration)',
-        'Severity classification (Info, Watch, Warning, Critical)',
-        'Direct links to supporting transactions, invoices, and loans',
-        'Recommended preventive actions & alert acknowledgement tracking',
-      ]}
-    />
   );
 }
 

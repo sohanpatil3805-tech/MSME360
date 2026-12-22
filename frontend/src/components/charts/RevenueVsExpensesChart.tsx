@@ -34,10 +34,7 @@ export function RevenueVsExpensesChart({ data, currency = 'INR' }: RevenueVsExpe
           width={72}
         />
         <Tooltip
-          formatter={(value, name) => [
-            formatCurrencyFull(Number(value), currency),
-            name === 'revenue' ? 'Revenue' : 'Expenses',
-          ]}
+          formatter={(value, name) => [formatCurrencyFull(Number(value), currency), name]}
           contentStyle={{
             fontSize: '12px',
             borderRadius: '8px',
