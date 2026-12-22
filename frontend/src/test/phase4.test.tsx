@@ -152,7 +152,9 @@ describe('Phase 4: Application shell, navigation, breadcrumbs, and 404 handling'
     await userEvent.click(within(nav).getByRole('link', { name: /business onboarding/i }));
     await waitFor(() => {
       expect(memoryRouter.state.location.pathname).toBe(ROUTES.ONBOARDING);
-      expect(screen.getByText(/onboarding shell ready/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: /register your msme business profile/i }),
+      ).toBeInTheDocument();
     });
   });
 

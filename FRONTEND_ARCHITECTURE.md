@@ -260,3 +260,23 @@ export function ExampleForm({ onSave }: { onSave: (data: ExampleFormValues) => P
    - `GuestOnlyRoute` wraps `/login` and `/register` inside `PublicLayout`, preventing auth-form flashes while `isInitializing` is `true` and redirecting authenticated users via `resolveSafeRedirect()` (which blocks external URLs, `//...`, `/login`, and `/register` loops).
    - Unknown routes (`*`) remain accessible via `PublicLayout` + `NotFoundPage`.
 4. **Tests**: `src/test/phase9.test.tsx` covers `resolveSafeRedirect`, hydration loading & `/auth/me/` restore, non-rotating refresh fallback, `/auth/me/` failure cleanup, single `onSessionExpired` firing across concurrent failed 401s, single-retry anti-loop protection, `pathname+search+hash` redirect preservation, guest-only redirect without form flash, active-session expiry redirect, and retry success after refresh (complementing Phase 6/7/8 tests).
+
+---
+
+## 11. Business Onboarding — Basic Profile (Phase 10)
+
+1. **Page & routing (`src/features/businesses/OnboardingPage.tsx`)**:
+   - Protected route at `/onboarding` (accessible via sidebar `Business Onboarding` and direct URL; never forces existing multi-business users out of `/dashboard`).
+   - Built with React Hook Form, Zod (`createBusinessOnboardingSchema()` in `src/lib/validation/businessSchemas.ts`), reusable Phase 5 form components (`FormSection`, `FormGroup`, `FormInput`, `FormTextarea`, `FormSelect`, `FormDatePicker`, `FormActions`), and `ErrorBanner`.
+   - Multi-business aware: when the user already has business profiles, displays a summary banner with quick links to `/dashboard` and `/business-profile` while still allowing additional MSME creation.
+   - Lender accounts see an informational notice (mirroring backend `403 PERMISSION_DENIED`) instead of the creation form.
+2. **Backend contract (`POST /api/v1/businesses/`)**:
+   - Authenticated (`IsAuthenticated`); ownership is assigned exclusively from `request.user` (`created_by` + active `OWNER` `BusinessMembership`). Client-supplied owner IDs are ignored.
+   - Fields match `BusinessWriteSerializer` exactly: required `business_name` (`≤ 200`); optional `business_type`, `industry`, `registration_type`, `gstin` (15-char Indian GSTIN, unique when non-empty), `establishment_date`, `address`, `city`, `state`, `pincode` (6 digits for India), `country` (default `India`), `annual_turnover_range`, `employee_count_range`, `preferred_currency` (3-letter ISO code, default `INR`).
+   - Deliberately excludes sensitive identifiers (`PAN`, `Aadhaar`, bank credentials) during basic onboarding. Fields absent from the backend model (description, business email/phone) are intentionally omitted rather than invented.
+3. **Validation, error handling & flow**:
+   - Client-side Zod schema validates required name/country, GSTIN format, ISO date, 6-digit Indian pincode, and 3-letter currency code.
+   - Backend `400 VALIDATION_ERROR` field errors map inline via `NormalizedApiError.getFieldErrors()` → `setError(..., { shouldFocus })`. Duplicate GSTIN (`409 CONFLICT`), `PERMISSION_DENIED`, and `NETWORK_ERROR` failures render in `ErrorBanner` while preserving entered values.
+   - `isSubmitting` / `createBusiness.isPending` disables submit (`aria-busy="true"`) to prevent duplicate business creation.
+   - On `201 Created`, refreshes the business list, selects the newly created business, and navigates to `/dashboard`.
+4. **Tests**: `src/test/phase10.test.tsx` (7 tests) covers unauthenticated redirect, field rendering (confirming absence of PAN/Aadhaar/bank fields), client validation, payload & pending duplicate prevention + state update + `/dashboard` redirect, inline `400` field errors, `409 CONFLICT` / `NETWORK_ERROR` banner handling, multi-business notice, and lender restriction. `backend/tests/test_phase2_api.py` adds unauthenticated `401`, spoofed `created_by` ownership enforcement, and invalid GSTIN/pincode/currency validation checks.

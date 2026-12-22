@@ -243,6 +243,67 @@ class BusinessIsolationAndPermissionsTests(APITestCase):
         self.assertEqual(data["pan_masked"], "******234M")
         self.assertNotIn("ZZZPK1234M", str(data))
 
+    def test_unauthenticated_business_creation_rejected_and_ownership_ignores_spoofed_user(self):
+        # Unauthenticated request must return 401
+        unauth = self.client.post(
+            "/api/v1/businesses/",
+            {"business_name": "Anon Enterprise"},
+            format="json",
+        )
+        self.assertEqual(unauth.status_code, 401)
+
+        # Authenticated owner attempting to spoof created_by still owns the business
+        self._auth_as(self.owner_a)
+        created_resp = self.client.post(
+            "/api/v1/businesses/",
+            {
+                "business_name": "Deccan Spice Co",
+                "created_by": str(self.owner_b.id),
+                "pincode": "411001",
+                "country": "India",
+            },
+            format="json",
+        )
+        self.assertEqual(created_resp.status_code, 201)
+        biz = Business.objects.get(id=created_resp.json()["data"]["id"])
+        self.assertEqual(biz.created_by, self.owner_a)
+        self.assertTrue(
+            BusinessMembership.objects.filter(
+                business=biz, user=self.owner_a, role=MembershipRole.OWNER
+            ).exists()
+        )
+        self.assertFalse(
+            BusinessMembership.objects.filter(business=biz, user=self.owner_b).exists()
+        )
+
+        # Invalid GSTIN and currency fail field-level validation (400 VALIDATION_ERROR)
+        invalid_fields = self.client.post(
+            "/api/v1/businesses/",
+            {
+                "business_name": "Invalid Biz",
+                "gstin": "BAD-GSTIN",
+                "preferred_currency": "12",
+            },
+            format="json",
+        )
+        self.assertEqual(invalid_fields.status_code, 400)
+        field_details = invalid_fields.json()["error"]["details"]
+        self.assertIn("gstin", field_details)
+        self.assertIn("preferred_currency", field_details)
+
+        # Invalid Indian pincode fails cross-field serializer validation (400 VALIDATION_ERROR)
+        invalid_pincode = self.client.post(
+            "/api/v1/businesses/",
+            {
+                "business_name": "Invalid Pincode Biz",
+                "pincode": "41A",
+                "country": "India",
+            },
+            format="json",
+        )
+        self.assertEqual(invalid_pincode.status_code, 400)
+        self.assertIn("pincode", invalid_pincode.json()["error"]["details"])
+
     def test_cross_business_isolation_blocks_access_across_all_endpoints(self):
         self._auth_as(self.owner_a)
         biz_b_id = self.biz_b.id
