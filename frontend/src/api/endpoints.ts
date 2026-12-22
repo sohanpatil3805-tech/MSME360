@@ -34,6 +34,20 @@ export const API_ENDPOINTS = {
       `/businesses/${segment(businessId)}/imports/${segment(importId)}/preview/`,
     importConfirm: (businessId: string, importId: string) =>
       `/businesses/${segment(businessId)}/imports/${segment(importId)}/confirm/`,
+    qualitySummary: (businessId: string) =>
+      `/businesses/${segment(businessId)}/quality/summary/`,
+    qualityAnalyse: (businessId: string) =>
+      `/businesses/${segment(businessId)}/quality/analyse/`,
+    qualityFindings: (businessId: string) =>
+      `/businesses/${segment(businessId)}/quality/findings/`,
+    qualityFindingDetail: (businessId: string, findingId: string) =>
+      `/businesses/${segment(businessId)}/quality/findings/${segment(findingId)}/`,
+    reconciliationSummary: (businessId: string) =>
+      `/businesses/${segment(businessId)}/reconciliation/summary/`,
+    reconciliationFindings: (businessId: string) =>
+      `/businesses/${segment(businessId)}/reconciliation/findings/`,
+    reconciliationRun: (businessId: string) =>
+      `/businesses/${segment(businessId)}/reconciliation/run/`,
     inventory: (businessId: string) => `/businesses/${segment(businessId)}/inventory/`,
     inventoryDetail: (businessId: string, itemId: string) =>
       `/businesses/${segment(businessId)}/inventory/${segment(itemId)}/`,

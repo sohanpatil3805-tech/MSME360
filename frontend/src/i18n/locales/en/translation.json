@@ -32,6 +32,7 @@
     "inventory": "Inventory",
     "loans": "Loans & Liabilities",
     "dataSources": "Data Sources",
+    "dataQuality": "Data Quality",
     "notifications": "Notifications",
     "settings": "Settings",
     "notFound": "Page Not Found",

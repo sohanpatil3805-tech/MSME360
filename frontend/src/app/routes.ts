@@ -46,6 +46,7 @@ export const ROUTES = {
   INVENTORY: '/inventory',
   LOANS: '/loans',
   DATA_SOURCES: '/data-sources',
+  DATA_QUALITY: '/data-quality',
 
   // Financial intelligence routes
   CASHFLOW: '/cashflow',
@@ -92,6 +93,7 @@ export const ROUTE_META: RouteMetadata[] = [
   { path: ROUTES.INVENTORY, labelKey: 'nav.inventory', fallbackLabel: 'Inventory', access: 'protected', parentPath: ROUTES.DASHBOARD },
   { path: ROUTES.LOANS, labelKey: 'nav.loans', fallbackLabel: 'Loans & Liabilities', access: 'protected', parentPath: ROUTES.DASHBOARD },
   { path: ROUTES.DATA_SOURCES, labelKey: 'nav.dataSources', fallbackLabel: 'Data Sources', access: 'protected', parentPath: ROUTES.DASHBOARD },
+  { path: ROUTES.DATA_QUALITY, labelKey: 'nav.dataQuality', fallbackLabel: 'Data Quality', access: 'protected', parentPath: ROUTES.DASHBOARD },
 
   { path: ROUTES.CASHFLOW, labelKey: 'nav.cashFlow', fallbackLabel: 'Cash Flow', access: 'protected', parentPath: ROUTES.DASHBOARD },
   { path: ROUTES.CREDIT_PASSPORT, labelKey: 'nav.creditPassport', fallbackLabel: 'Credit Passport', access: 'protected', parentPath: ROUTES.DASHBOARD },
@@ -190,6 +192,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: ROUTES.INVENTORY, labelKey: 'nav.inventory', icon: Boxes },
       { to: ROUTES.LOANS, labelKey: 'nav.loans', icon: Landmark },
       { to: ROUTES.DATA_SOURCES, labelKey: 'nav.dataSources', icon: Database },
+      { to: ROUTES.DATA_QUALITY, labelKey: 'nav.dataQuality', icon: ShieldCheck },
       { to: ROUTES.BUSINESS_PROFILE, labelKey: 'nav.businessProfile', icon: Building2 },
     ],
   },

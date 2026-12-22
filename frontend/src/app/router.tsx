@@ -33,6 +33,9 @@ const DashboardPage = lazy(() =>
 const DataSourcesPage = lazy(() =>
   import('../features/data-sources/DataSourcesPage').then((m) => ({ default: m.DataSourcesPage })),
 );
+const DataQualityPage = lazy(() =>
+  import('../features/data-quality/DataQualityPage').then((m) => ({ default: m.DataQualityPage })),
+);
 const CashFlowPage = lazy(() =>
   import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
     default: m.CashFlowPage,
@@ -146,6 +149,7 @@ export const appRoutes: RouteObject[] = [
           { path: 'inventory', element: withSuspense(<InventoryPage />) },
           { path: 'loans', element: withSuspense(<LoansPage />) },
           { path: 'data-sources', element: withSuspense(<DataSourcesPage />) },
+          { path: 'data-quality', element: withSuspense(<DataQualityPage />) },
           { path: 'notifications', element: withSuspense(<NotificationsPage />) },
           { path: 'settings', element: withSuspense(<AccountSettingsPage />) },
           { path: 'cashflow', element: withSuspense(<CashFlowPage />) },
