@@ -1,5 +1,6 @@
-import { apiClient } from './client';
-import type { ApiMeta, ApiSuccessEnvelope } from './types';
+import { requestData, requestPaginated } from './client';
+import { API_ENDPOINTS } from './endpoints';
+import type { PaginatedResult } from './types';
 import type {
   DataSourceType,
   FinancialDataSource,
@@ -17,10 +18,7 @@ import type {
   TransactionType,
 } from '../types/api';
 
-export interface PaginatedResult<T> {
-  items: T[];
-  pagination: NonNullable<ApiMeta['pagination']>;
-}
+export type { PaginatedResult } from './types';
 
 export interface TransactionFilters {
   page?: number;
@@ -50,80 +48,57 @@ export interface TransactionCreatePayload {
   reconciliation_status?: ReconciliationStatus;
 }
 
-export async function listTransactions(
+export function listTransactions(
   businessId: string,
   filters: TransactionFilters = {},
   signal?: AbortSignal,
 ): Promise<PaginatedResult<FinancialTransaction>> {
-  const params = Object.fromEntries(
-    Object.entries(filters).filter(([, v]) => v !== undefined && v !== ''),
-  );
-  const response = await apiClient.get<ApiSuccessEnvelope<FinancialTransaction[]>>(
-    `/businesses/${businessId}/transactions/`,
-    { params, signal },
-  );
-  return {
-    items: response.data.data,
-    pagination: response.data.meta.pagination ?? {
-      count: response.data.data.length,
-      page: 1,
-      page_size: response.data.data.length || 25,
-      total_pages: 1,
-      next: null,
-      previous: null,
-    },
-  };
+  return requestPaginated<FinancialTransaction>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.transactions(businessId),
+    params: filters,
+    signal,
+  });
 }
 
-export async function createTransaction(
+export function createTransaction(
   businessId: string,
   payload: TransactionCreatePayload,
 ): Promise<FinancialTransaction> {
-  const response = await apiClient.post<ApiSuccessEnvelope<FinancialTransaction>>(
-    `/businesses/${businessId}/transactions/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<FinancialTransaction>({
+    method: 'POST',
+    url: API_ENDPOINTS.businesses.transactions(businessId),
+    data: payload,
+    idempotencyKey: payload.idempotency_key ?? undefined,
+  });
 }
 
-export async function updateTransaction(
+export function updateTransaction(
   businessId: string,
   txId: string,
   payload: Partial<TransactionCreatePayload>,
 ): Promise<FinancialTransaction> {
-  const response = await apiClient.patch<ApiSuccessEnvelope<FinancialTransaction>>(
-    `/businesses/${businessId}/transactions/${txId}/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<FinancialTransaction>({
+    method: 'PATCH',
+    url: API_ENDPOINTS.businesses.transactionDetail(businessId, txId),
+    data: payload,
+  });
 }
 
-export async function listDataSources(
+export function listDataSources(
   businessId: string,
   params: { page?: number; page_size?: number; source_type?: DataSourceType | '' } = {},
   signal?: AbortSignal,
 ): Promise<PaginatedResult<FinancialDataSource>> {
-  const cleaned = Object.fromEntries(
-    Object.entries(params).filter(([, v]) => v !== undefined && v !== ''),
-  );
-  const response = await apiClient.get<ApiSuccessEnvelope<FinancialDataSource[]>>(
-    `/businesses/${businessId}/data-sources/`,
-    { params: cleaned, signal },
-  );
-  return {
-    items: response.data.data,
-    pagination: response.data.meta.pagination ?? {
-      count: response.data.data.length,
-      page: 1,
-      page_size: 25,
-      total_pages: 1,
-      next: null,
-      previous: null,
-    },
-  };
+  return requestPaginated<FinancialDataSource>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.dataSources(businessId),
+    params,
+    signal,
+  });
 }
 
-export async function createDataSource(
+export function createDataSource(
   businessId: string,
   payload: {
     source_type: DataSourceType;
@@ -136,36 +111,27 @@ export async function createDataSource(
     reporting_period_label?: string;
   },
 ): Promise<FinancialDataSource> {
-  const response = await apiClient.post<ApiSuccessEnvelope<FinancialDataSource>>(
-    `/businesses/${businessId}/data-sources/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<FinancialDataSource>({
+    method: 'POST',
+    url: API_ENDPOINTS.businesses.dataSources(businessId),
+    data: payload,
+  });
 }
 
-export async function listInventoryItems(
+export function listInventoryItems(
   businessId: string,
   params: { page?: number; page_size?: number } = {},
   signal?: AbortSignal,
 ): Promise<PaginatedResult<InventoryItem>> {
-  const response = await apiClient.get<ApiSuccessEnvelope<InventoryItem[]>>(
-    `/businesses/${businessId}/inventory/`,
-    { params, signal },
-  );
-  return {
-    items: response.data.data,
-    pagination: response.data.meta.pagination ?? {
-      count: response.data.data.length,
-      page: 1,
-      page_size: 25,
-      total_pages: 1,
-      next: null,
-      previous: null,
-    },
-  };
+  return requestPaginated<InventoryItem>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.inventory(businessId),
+    params,
+    signal,
+  });
 }
 
-export async function createInventoryItem(
+export function createInventoryItem(
   businessId: string,
   payload: {
     name: string;
@@ -178,26 +144,27 @@ export async function createInventoryItem(
     currency?: string;
   },
 ): Promise<InventoryItem> {
-  const response = await apiClient.post<ApiSuccessEnvelope<InventoryItem>>(
-    `/businesses/${businessId}/inventory/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<InventoryItem>({
+    method: 'POST',
+    url: API_ENDPOINTS.businesses.inventory(businessId),
+    data: payload,
+  });
 }
 
-export async function listInventoryMovements(
+export function listInventoryMovements(
   businessId: string,
   itemId: string,
   signal?: AbortSignal,
 ): Promise<InventoryMovement[]> {
-  const response = await apiClient.get<ApiSuccessEnvelope<InventoryMovement[]>>(
-    `/businesses/${businessId}/inventory/${itemId}/movements/`,
-    { params: { page_size: 50 }, signal },
-  );
-  return response.data.data;
+  return requestData<InventoryMovement[]>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.inventoryMovements(businessId, itemId),
+    params: { page_size: 50 },
+    signal,
+  });
 }
 
-export async function recordInventoryMovement(
+export function recordInventoryMovement(
   businessId: string,
   itemId: string,
   payload: {
@@ -208,11 +175,11 @@ export async function recordInventoryMovement(
     occurred_at: string;
   },
 ): Promise<InventoryMovement> {
-  const response = await apiClient.post<ApiSuccessEnvelope<InventoryMovement>>(
-    `/businesses/${businessId}/inventory/${itemId}/movements/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<InventoryMovement>({
+    method: 'POST',
+    url: API_ENDPOINTS.businesses.inventoryMovements(businessId, itemId),
+    data: payload,
+  });
 }
 
 export interface LoanWritePayload {
@@ -231,47 +198,38 @@ export interface LoanWritePayload {
   notes?: string;
 }
 
-export async function listLoans(
+export function listLoans(
   businessId: string,
   params: { page?: number; page_size?: number } = {},
   signal?: AbortSignal,
 ): Promise<PaginatedResult<LoanLiability>> {
-  const response = await apiClient.get<ApiSuccessEnvelope<LoanLiability[]>>(
-    `/businesses/${businessId}/loans/`,
-    { params, signal },
-  );
-  return {
-    items: response.data.data,
-    pagination: response.data.meta.pagination ?? {
-      count: response.data.data.length,
-      page: 1,
-      page_size: 25,
-      total_pages: 1,
-      next: null,
-      previous: null,
-    },
-  };
+  return requestPaginated<LoanLiability>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.loans(businessId),
+    params,
+    signal,
+  });
 }
 
-export async function createLoan(
+export function createLoan(
   businessId: string,
   payload: LoanWritePayload,
 ): Promise<LoanLiability> {
-  const response = await apiClient.post<ApiSuccessEnvelope<LoanLiability>>(
-    `/businesses/${businessId}/loans/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<LoanLiability>({
+    method: 'POST',
+    url: API_ENDPOINTS.businesses.loans(businessId),
+    data: payload,
+  });
 }
 
-export async function updateLoan(
+export function updateLoan(
   businessId: string,
   loanId: string,
   payload: Partial<LoanWritePayload>,
 ): Promise<LoanLiability> {
-  const response = await apiClient.patch<ApiSuccessEnvelope<LoanLiability>>(
-    `/businesses/${businessId}/loans/${loanId}/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<LoanLiability>({
+    method: 'PATCH',
+    url: API_ENDPOINTS.businesses.loanDetail(businessId, loanId),
+    data: payload,
+  });
 }

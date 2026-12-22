@@ -1,6 +1,6 @@
-import { apiClient } from './client';
-import type { ApiSuccessEnvelope } from './types';
-import type { PaginatedResult } from './financialData';
+import { requestData, requestPaginated } from './client';
+import { API_ENDPOINTS } from './endpoints';
+import type { PaginatedResult } from './types';
 import type {
   Customer,
   Invoice,
@@ -31,55 +31,43 @@ export interface InvoiceCreatePayload {
   notes?: string;
 }
 
-export async function listInvoices(
+export function listInvoices(
   businessId: string,
   filters: InvoiceFilters = {},
   signal?: AbortSignal,
 ): Promise<PaginatedResult<Invoice>> {
-  const params = Object.fromEntries(
-    Object.entries(filters).filter(([, v]) => v !== undefined && v !== ''),
-  );
-  const response = await apiClient.get<ApiSuccessEnvelope<Invoice[]>>(
-    `/businesses/${businessId}/invoices/`,
-    { params, signal },
-  );
-  return {
-    items: response.data.data,
-    pagination: response.data.meta.pagination ?? {
-      count: response.data.data.length,
-      page: 1,
-      page_size: 25,
-      total_pages: 1,
-      next: null,
-      previous: null,
-    },
-  };
+  return requestPaginated<Invoice>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.invoices(businessId),
+    params: filters,
+    signal,
+  });
 }
 
-export async function createInvoice(
+export function createInvoice(
   businessId: string,
   payload: InvoiceCreatePayload,
 ): Promise<Invoice> {
-  const response = await apiClient.post<ApiSuccessEnvelope<Invoice>>(
-    `/businesses/${businessId}/invoices/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<Invoice>({
+    method: 'POST',
+    url: API_ENDPOINTS.businesses.invoices(businessId),
+    data: payload,
+  });
 }
 
-export async function updateInvoice(
+export function updateInvoice(
   businessId: string,
   invoiceId: string,
   payload: { due_date?: string; payment_status?: InvoicePaymentStatus; notes?: string },
 ): Promise<Invoice> {
-  const response = await apiClient.patch<ApiSuccessEnvelope<Invoice>>(
-    `/businesses/${businessId}/invoices/${invoiceId}/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<Invoice>({
+    method: 'PATCH',
+    url: API_ENDPOINTS.businesses.invoiceDetail(businessId, invoiceId),
+    data: payload,
+  });
 }
 
-export async function recordInvoicePayment(
+export function recordInvoicePayment(
   businessId: string,
   invoiceId: string,
   payload: {
@@ -90,36 +78,38 @@ export async function recordInvoicePayment(
     notes?: string;
   },
 ): Promise<{ payment: InvoicePayment; invoice: Invoice }> {
-  const response = await apiClient.post<
-    ApiSuccessEnvelope<{ payment: InvoicePayment; invoice: Invoice }>
-  >(`/businesses/${businessId}/invoices/${invoiceId}/payments/`, payload);
-  return response.data.data;
+  return requestData<{ payment: InvoicePayment; invoice: Invoice }>({
+    method: 'POST',
+    url: API_ENDPOINTS.businesses.invoicePayments(businessId, invoiceId),
+    data: payload,
+  });
 }
 
-export async function listCustomers(
+export function listCustomers(
   businessId: string,
   signal?: AbortSignal,
 ): Promise<Customer[]> {
-  const response = await apiClient.get<ApiSuccessEnvelope<Customer[]>>(
-    `/businesses/${businessId}/customers/`,
-    { params: { page_size: 100 }, signal },
-  );
-  return response.data.data;
+  return requestData<Customer[]>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.customers(businessId),
+    params: { page_size: 100 },
+    signal,
+  });
 }
 
-export async function getCustomer(
+export function getCustomer(
   businessId: string,
   customerId: string,
   signal?: AbortSignal,
 ): Promise<Customer> {
-  const response = await apiClient.get<ApiSuccessEnvelope<Customer>>(
-    `/businesses/${businessId}/customers/${customerId}/`,
-    { signal },
-  );
-  return response.data.data;
+  return requestData<Customer>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.customerDetail(businessId, customerId),
+    signal,
+  });
 }
 
-export async function createCustomer(
+export function createCustomer(
   businessId: string,
   payload: {
     name: string;
@@ -130,49 +120,50 @@ export async function createCustomer(
     notes?: string;
   },
 ): Promise<Customer> {
-  const response = await apiClient.post<ApiSuccessEnvelope<Customer>>(
-    `/businesses/${businessId}/customers/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<Customer>({
+    method: 'POST',
+    url: API_ENDPOINTS.businesses.customers(businessId),
+    data: payload,
+  });
 }
 
-export async function updateCustomer(
+export function updateCustomer(
   businessId: string,
   customerId: string,
   payload: Partial<Customer>,
 ): Promise<Customer> {
-  const response = await apiClient.patch<ApiSuccessEnvelope<Customer>>(
-    `/businesses/${businessId}/customers/${customerId}/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<Customer>({
+    method: 'PATCH',
+    url: API_ENDPOINTS.businesses.customerDetail(businessId, customerId),
+    data: payload,
+  });
 }
 
-export async function listSuppliers(
+export function listSuppliers(
   businessId: string,
   signal?: AbortSignal,
 ): Promise<Supplier[]> {
-  const response = await apiClient.get<ApiSuccessEnvelope<Supplier[]>>(
-    `/businesses/${businessId}/suppliers/`,
-    { params: { page_size: 100 }, signal },
-  );
-  return response.data.data;
+  return requestData<Supplier[]>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.suppliers(businessId),
+    params: { page_size: 100 },
+    signal,
+  });
 }
 
-export async function getSupplier(
+export function getSupplier(
   businessId: string,
   supplierId: string,
   signal?: AbortSignal,
 ): Promise<Supplier> {
-  const response = await apiClient.get<ApiSuccessEnvelope<Supplier>>(
-    `/businesses/${businessId}/suppliers/${supplierId}/`,
-    { signal },
-  );
-  return response.data.data;
+  return requestData<Supplier>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.supplierDetail(businessId, supplierId),
+    signal,
+  });
 }
 
-export async function createSupplier(
+export function createSupplier(
   businessId: string,
   payload: {
     name: string;
@@ -183,21 +174,21 @@ export async function createSupplier(
     notes?: string;
   },
 ): Promise<Supplier> {
-  const response = await apiClient.post<ApiSuccessEnvelope<Supplier>>(
-    `/businesses/${businessId}/suppliers/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<Supplier>({
+    method: 'POST',
+    url: API_ENDPOINTS.businesses.suppliers(businessId),
+    data: payload,
+  });
 }
 
-export async function updateSupplier(
+export function updateSupplier(
   businessId: string,
   supplierId: string,
   payload: Partial<Supplier>,
 ): Promise<Supplier> {
-  const response = await apiClient.patch<ApiSuccessEnvelope<Supplier>>(
-    `/businesses/${businessId}/suppliers/${supplierId}/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<Supplier>({
+    method: 'PATCH',
+    url: API_ENDPOINTS.businesses.supplierDetail(businessId, supplierId),
+    data: payload,
+  });
 }

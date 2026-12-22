@@ -1,5 +1,5 @@
-import { apiClient } from './client';
-import type { ApiSuccessEnvelope } from './types';
+import { requestData } from './client';
+import { API_ENDPOINTS } from './endpoints';
 import type {
   Business,
   BusinessMembership,
@@ -7,56 +7,61 @@ import type {
   MembershipRole,
 } from '../types/api';
 
-export async function listBusinesses(signal?: AbortSignal): Promise<Business[]> {
-  const response = await apiClient.get<ApiSuccessEnvelope<Business[]>>('/businesses/', {
+export function listBusinesses(signal?: AbortSignal): Promise<Business[]> {
+  return requestData<Business[]>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.list,
     params: { page_size: 100 },
     signal,
   });
-  return response.data.data;
 }
 
-export async function getBusiness(businessId: string, signal?: AbortSignal): Promise<Business> {
-  const response = await apiClient.get<ApiSuccessEnvelope<Business>>(
-    `/businesses/${businessId}/`,
-    { signal },
-  );
-  return response.data.data;
+export function getBusiness(businessId: string, signal?: AbortSignal): Promise<Business> {
+  return requestData<Business>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.detail(businessId),
+    signal,
+  });
 }
 
-export async function createBusiness(payload: BusinessWritePayload): Promise<Business> {
-  const response = await apiClient.post<ApiSuccessEnvelope<Business>>('/businesses/', payload);
-  return response.data.data;
+export function createBusiness(payload: BusinessWritePayload): Promise<Business> {
+  return requestData<Business>({
+    method: 'POST',
+    url: API_ENDPOINTS.businesses.list,
+    data: payload,
+  });
 }
 
-export async function updateBusiness(
+export function updateBusiness(
   businessId: string,
   payload: Partial<BusinessWritePayload>,
 ): Promise<Business> {
-  const response = await apiClient.patch<ApiSuccessEnvelope<Business>>(
-    `/businesses/${businessId}/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<Business>({
+    method: 'PATCH',
+    url: API_ENDPOINTS.businesses.detail(businessId),
+    data: payload,
+  });
 }
 
-export async function listBusinessMembers(
+export function listBusinessMembers(
   businessId: string,
   signal?: AbortSignal,
 ): Promise<BusinessMembership[]> {
-  const response = await apiClient.get<ApiSuccessEnvelope<BusinessMembership[]>>(
-    `/businesses/${businessId}/members/`,
-    { params: { page_size: 100 }, signal },
-  );
-  return response.data.data;
+  return requestData<BusinessMembership[]>({
+    method: 'GET',
+    url: API_ENDPOINTS.businesses.members(businessId),
+    params: { page_size: 100 },
+    signal,
+  });
 }
 
-export async function addBusinessMember(
+export function addBusinessMember(
   businessId: string,
   payload: { email: string; role: MembershipRole },
 ): Promise<BusinessMembership> {
-  const response = await apiClient.post<ApiSuccessEnvelope<BusinessMembership>>(
-    `/businesses/${businessId}/members/`,
-    payload,
-  );
-  return response.data.data;
+  return requestData<BusinessMembership>({
+    method: 'POST',
+    url: API_ENDPOINTS.businesses.members(businessId),
+    data: payload,
+  });
 }

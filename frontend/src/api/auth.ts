@@ -1,5 +1,5 @@
-import { apiClient } from './client';
-import type { ApiSuccessEnvelope } from './types';
+import { requestData } from './client';
+import { API_ENDPOINTS } from './endpoints';
 import type {
   AuthSessionData,
   AuthTokens,
@@ -9,40 +9,50 @@ import type {
   UserProfile,
 } from '../types/api';
 
-export async function registerAccount(payload: RegisterPayload): Promise<AuthSessionData> {
-  const response = await apiClient.post<ApiSuccessEnvelope<AuthSessionData>>(
-    '/auth/register/',
-    payload,
-  );
-  return response.data.data;
+export function registerAccount(payload: RegisterPayload): Promise<AuthSessionData> {
+  return requestData<AuthSessionData>({
+    method: 'POST',
+    url: API_ENDPOINTS.auth.register,
+    data: payload,
+  });
 }
 
-export async function loginAccount(payload: LoginPayload): Promise<AuthSessionData> {
-  const response = await apiClient.post<ApiSuccessEnvelope<AuthSessionData>>(
-    '/auth/login/',
-    payload,
-  );
-  return response.data.data;
+export function loginAccount(payload: LoginPayload): Promise<AuthSessionData> {
+  return requestData<AuthSessionData>({
+    method: 'POST',
+    url: API_ENDPOINTS.auth.login,
+    data: payload,
+  });
 }
 
-export async function refreshAuthToken(refresh: string): Promise<AuthTokens> {
-  const response = await apiClient.post<ApiSuccessEnvelope<AuthTokens>>(
-    '/auth/token/refresh/',
-    { refresh },
-  );
-  return response.data.data;
+export function refreshAuthToken(refresh: string): Promise<AuthTokens> {
+  return requestData<AuthTokens>({
+    method: 'POST',
+    url: API_ENDPOINTS.auth.tokenRefresh,
+    data: { refresh },
+  });
 }
 
 export async function logoutAccount(refresh: string): Promise<void> {
-  await apiClient.post('/auth/logout/', { refresh });
+  await requestData<unknown>({
+    method: 'POST',
+    url: API_ENDPOINTS.auth.logout,
+    data: { refresh },
+  });
 }
 
-export async function fetchCurrentUser(signal?: AbortSignal): Promise<UserProfile> {
-  const response = await apiClient.get<ApiSuccessEnvelope<UserProfile>>('/auth/me/', { signal });
-  return response.data.data;
+export function fetchCurrentUser(signal?: AbortSignal): Promise<UserProfile> {
+  return requestData<UserProfile>({
+    method: 'GET',
+    url: API_ENDPOINTS.auth.me,
+    signal,
+  });
 }
 
-export async function updateCurrentUser(payload: UpdateProfilePayload): Promise<UserProfile> {
-  const response = await apiClient.patch<ApiSuccessEnvelope<UserProfile>>('/auth/me/', payload);
-  return response.data.data;
+export function updateCurrentUser(payload: UpdateProfilePayload): Promise<UserProfile> {
+  return requestData<UserProfile>({
+    method: 'PATCH',
+    url: API_ENDPOINTS.auth.me,
+    data: payload,
+  });
 }
