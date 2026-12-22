@@ -248,10 +248,14 @@ describe('Phase 9: Authentication hydration & token lifecycle', () => {
 
   it('retries once on 401 with refreshed token and stops if the retry also returns 401', async () => {
     let calls = 0;
-    const onRefreshToken = vi.fn(async () => 'new-token');
+    let currentToken = 'old-token';
+    const onRefreshToken = vi.fn(async () => {
+      currentToken = 'new-token';
+      return currentToken;
+    });
     const { configureApiClient } = await import('../api/client');
     configureApiClient({
-      getAccessToken: () => 'old-token',
+      getAccessToken: () => currentToken,
       onRefreshToken,
     });
 
@@ -291,7 +295,7 @@ describe('Phase 9: Protected & guest-only routing', () => {
       access: 'access-ok',
       refresh: 'valid-refresh-2',
     });
-    vi.spyOn(authApi, 'fetchCurrentUser').mockImplementation(
+    const meSpy = vi.spyOn(authApi, 'fetchCurrentUser').mockImplementation(
       () =>
         new Promise((resolve) => {
           resolveMe = resolve;
@@ -304,6 +308,9 @@ describe('Phase 9: Protected & guest-only routing', () => {
     expect(screen.getByText(/restoring msme360 session/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /sign in/i })).not.toBeInTheDocument();
 
+    await waitFor(() => {
+      expect(meSpy).toHaveBeenCalledTimes(1);
+    });
     await act(async () => {
       resolveMe(DEMO_USER);
     });
@@ -337,8 +344,10 @@ describe('Phase 9: Protected & guest-only routing', () => {
       throw make401(config);
     };
 
-    await expect(requestData({ method: 'GET', url: '/notifications/' })).rejects.toMatchObject({
-      status: 401,
+    await act(async () => {
+      await expect(requestData({ method: 'GET', url: '/notifications/' })).rejects.toMatchObject({
+        status: 401,
+      });
     });
 
     expect(await screen.findByText(/your session has expired/i)).toBeInTheDocument();

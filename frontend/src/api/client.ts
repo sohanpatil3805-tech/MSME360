@@ -304,7 +304,7 @@ apiClient.interceptors.response.use(
 
     if (error.response?.status === 401 && shouldAttemptRefresh(originalConfig)) {
       originalConfig!._retry = true;
-      let shouldNotifyExpired = false;
+      let nextAccessToken: string | null = null;
       try {
         if (!inflightRefresh) {
           sessionExpiredNotifiedForCurrentRefresh = false;
@@ -312,16 +312,15 @@ apiClient.interceptors.response.use(
             inflightRefresh = null;
           });
         }
-        const nextAccessToken = await inflightRefresh;
-        if (nextAccessToken && originalConfig) {
-          setHeaderValue(originalConfig, 'Authorization', `Bearer ${nextAccessToken}`);
-          return apiClient(originalConfig);
-        }
-        shouldNotifyExpired = true;
+        nextAccessToken = await inflightRefresh;
       } catch {
-        shouldNotifyExpired = true;
+        // Fall through to session expiry handling.
       }
-      if (shouldNotifyExpired && !sessionExpiredNotifiedForCurrentRefresh) {
+      if (nextAccessToken && originalConfig) {
+        setHeaderValue(originalConfig, 'Authorization', `Bearer ${nextAccessToken}`);
+        return apiClient(originalConfig);
+      }
+      if (!sessionExpiredNotifiedForCurrentRefresh) {
         sessionExpiredNotifiedForCurrentRefresh = true;
         sessionExpiredHandler?.();
       }
