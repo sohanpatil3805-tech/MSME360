@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { ArrowUpRight, Info } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Info, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { NormalizedApiError } from '../../api/types';
 import { cn } from '../../lib/cn';
 import { Card } from '../ui/Card';
 import { LoadingSkeleton } from '../ui/LoadingSkeleton';
@@ -16,6 +17,8 @@ interface MetricCardProps {
   deltaTone?: 'positive' | 'danger' | 'neutral';
   tooltip?: string;
   isLoading?: boolean;
+  error?: Error | NormalizedApiError | null;
+  onRetry?: () => void;
   isPendingIntelligence?: boolean;
   pendingText?: string;
   href?: string;
@@ -31,6 +34,8 @@ export function MetricCard({
   deltaTone = 'neutral',
   tooltip,
   isLoading = false,
+  error = null,
+  onRetry,
   isPendingIntelligence = false,
   pendingText,
   href,
@@ -58,7 +63,7 @@ export function MetricCard({
         <div
           className={cn(
             'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-            iconToneClasses[tone],
+            iconToneClasses[error ? 'danger' : tone],
           )}
         >
           {icon}
@@ -68,6 +73,30 @@ export function MetricCard({
       <div className="mt-3">
         {isLoading ? (
           <LoadingSkeleton lines={2} />
+        ) : error ? (
+          <div className="space-y-1.5" role="alert">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-danger">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Unavailable</span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] text-danger/85">
+                {error instanceof NormalizedApiError && error.status
+                  ? `HTTP ${error.status}`
+                  : 'Request failed'}
+              </span>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-brand hover:underline"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  <span>Retry</span>
+                </button>
+              )}
+            </div>
+          </div>
         ) : isPendingIntelligence ? (
           <div className="space-y-1.5">
             <StatusBadge tone="neutral">{pendingText || 'Awaiting Backend API'}</StatusBadge>

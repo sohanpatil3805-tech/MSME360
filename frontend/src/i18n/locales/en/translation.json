@@ -122,9 +122,11 @@
     "kpis": {
       "revenue": "Total Revenue",
       "expenses": "Total Expenses",
+      "netProfit": "Net Profit",
       "netCashFlow": "Net Cash Flow",
       "outstandingReceivables": "Outstanding Receivables",
-      "availableCash": "Available Cash",
+      "outstandingPayables": "Outstanding Payables",
+      "availableCash": "Available Cash Balance",
       "workingCapital": "Working Capital Req.",
       "healthScore": "Financial Health Score",
       "creditScore": "Credit Readiness Score",
@@ -136,6 +138,8 @@
       "revVsExpSub": "Monthly comparison from recorded business transactions",
       "cashFlowTitle": "Cash Inflow vs. Outflow",
       "cashFlowSub": "Grouped monthly cash movement with net cash flow",
+      "expenseBreakdownTitle": "Expense Breakdown",
+      "expenseBreakdownSub": "Operating debit totals grouped by recorded category",
       "ageingTitle": "Receivables Ageing",
       "ageingSub": "Customer invoice balances bucketed by due date",
       "exposureTitle": "Customer Exposure",
@@ -150,6 +154,7 @@
       "forecastScenarioSub": "Reserved for Phase 4–7 forecasting and Digital Twin scenarios"
     },
     "panels": {
+      "businessOverview": "Business Overview",
       "cashSummary": "Cash-Flow Summary",
       "recentActivity": "Recent Financial Activity",
       "alertsActions": "Alerts & Recommended Actions",

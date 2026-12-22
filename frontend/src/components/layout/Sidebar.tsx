@@ -1,7 +1,9 @@
-import { Activity, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useState } from 'react';
+import { Activity, ChevronLeft, ChevronRight, LogOut, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { NAV_GROUPS, ROUTES, type RoutePath } from '../../app/routes';
+import { useAuth } from '../../hooks/useAuth';
 import { cn } from '../../lib/cn';
 
 interface SidebarProps {
@@ -21,6 +23,23 @@ export function Sidebar({
 }: SidebarProps) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } catch {
+      // Always redirect to login even if logout request fails.
+    } finally {
+      setIsLoggingOut(false);
+      onNavigate?.();
+      navigate(ROUTES.LOGIN, { replace: true });
+    }
+  };
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-ink">
@@ -116,6 +135,46 @@ export function Sidebar({
           </div>
         ))}
       </nav>
+
+      {/* Sidebar User Profile & Logout Footer */}
+      <div className="shrink-0 border-t border-sidebar-border p-2.5">
+        <div
+          className={cn(
+            'flex items-center gap-2.5 rounded-lg px-2 py-2',
+            collapsed ? 'flex-col justify-center gap-2' : 'justify-between',
+          )}
+        >
+          <NavLink
+            to={ROUTES.SETTINGS}
+            onClick={onNavigate}
+            title={collapsed ? user?.full_name || user?.email || t('nav.settings') : undefined}
+            className="flex min-w-0 items-center gap-2.5 text-sidebar-ink hover:text-white"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">
+              {(user?.first_name?.[0] || user?.email?.[0] || 'U').toUpperCase()}
+            </span>
+            {!collapsed && (
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-white">
+                  {user?.full_name || user?.email || 'Account'}
+                </p>
+                <p className="truncate text-[10px] text-sidebar-muted">{user?.email || ''}</p>
+              </div>
+            )}
+          </NavLink>
+
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            disabled={isLoggingOut}
+            aria-label={t('auth.signOut')}
+            title={t('auth.signOut')}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sidebar-muted transition-colors hover:bg-sidebar-surface hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

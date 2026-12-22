@@ -122,9 +122,11 @@
     "kpis": {
       "revenue": "एकूण महसूल",
       "expenses": "एकूण खर्च",
+      "netProfit": "निव्वळ नफा",
       "netCashFlow": "निव्वळ रोख प्रवाह",
       "outstandingReceivables": "येणे बाकी रक्कम",
-      "availableCash": "उपलब्ध रोख",
+      "outstandingPayables": "देणे बाकी रक्कम",
+      "availableCash": "उपलब्ध रोख शिल्लक",
       "workingCapital": "खेळत्या भांडवलाची गरज",
       "healthScore": "आर्थिक आरोग्य गुण",
       "creditScore": "पत सज्जता गुण",
@@ -136,6 +138,8 @@
       "revVsExpSub": "नोंदवलेल्या व्यवहारांवरून मासिक तुलना",
       "cashFlowTitle": "रोख आवक विरुद्ध जावक",
       "cashFlowSub": "मासिक रोख प्रवाह आणि निव्वळ शिल्लक",
+      "expenseBreakdownTitle": "खर्च विभागणी",
+      "expenseBreakdownSub": "श्रेणीनुसार नोंदवलेला खर्च",
       "ageingTitle": "येणे बाकी कालावधी (Ageing)",
       "ageingSub": "देय तारखेनुसार ग्राहक पावत्यांचे वर्गीकरण",
       "exposureTitle": "ग्राहक जोखीम (Exposure)",
@@ -150,6 +154,7 @@
       "forecastScenarioSub": "टप्पा ४–७ मध्ये सक्रिय होईल"
     },
     "panels": {
+      "businessOverview": "व्यवसाय आढावा",
       "cashSummary": "रोख प्रवाह सारांश",
       "recentActivity": "अलीकडील आर्थिक व्यवहार",
       "alertsActions": "सूचना आणि शिफारस केलेली पावले",

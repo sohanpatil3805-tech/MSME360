@@ -49,9 +49,83 @@ export function buildLedgerMetrics(transactions: FinancialTransaction[]) {
   return {
     totalRevenue,
     totalExpenses,
+    netProfit: totalRevenue - totalExpenses,
     totalInflow,
     totalOutflow,
     netCashFlow: totalInflow - totalOutflow,
+  };
+}
+
+export interface ExpenseBreakdownPoint {
+  category: string;
+  amount: number;
+  count: number;
+  sharePercent: number;
+}
+
+export function buildExpenseBreakdown(
+  transactions: FinancialTransaction[],
+  maxCategories = 7,
+): ExpenseBreakdownPoint[] {
+  const map = new Map<string, { amount: number; count: number }>();
+
+  for (const tx of transactions) {
+    if (tx.direction !== 'DEBIT') continue;
+    if (tx.transaction_type === 'OWNER_DRAW' || tx.transaction_type === 'BANK_TRANSFER') continue;
+    const rawCategory = tx.category?.trim() || 'Uncategorized';
+    const current = map.get(rawCategory) ?? { amount: 0, count: 0 };
+    current.amount += parseDecimalDisplay(tx.amount);
+    current.count += 1;
+    map.set(rawCategory, current);
+  }
+
+  const totalExpenses = Array.from(map.values()).reduce((sum, item) => sum + item.amount, 0);
+  if (totalExpenses <= 0) return [];
+
+  const sorted = Array.from(map.entries())
+    .map(([category, stats]) => ({
+      category,
+      amount: Number(stats.amount.toFixed(2)),
+      count: stats.count,
+      sharePercent: Number(((stats.amount / totalExpenses) * 100).toFixed(1)),
+    }))
+    .sort((a, b) => b.amount - a.amount);
+
+  if (sorted.length <= maxCategories) return sorted;
+
+  const top = sorted.slice(0, maxCategories - 1);
+  const rest = sorted.slice(maxCategories - 1);
+  const otherAmount = rest.reduce((sum, item) => sum + item.amount, 0);
+  const otherCount = rest.reduce((sum, item) => sum + item.count, 0);
+
+  return [
+    ...top,
+    {
+      category: 'Other',
+      amount: Number(otherAmount.toFixed(2)),
+      count: otherCount,
+      sharePercent: Number(((otherAmount / totalExpenses) * 100).toFixed(1)),
+    },
+  ];
+}
+
+export function buildPayablesSummary(invoices: Invoice[]) {
+  const openPayables = invoices.filter(
+    (inv) =>
+      inv.invoice_type === 'SUPPLIER_INVOICE' &&
+      inv.payment_status !== 'PAID' &&
+      inv.payment_status !== 'CANCELLED' &&
+      parseDecimalDisplay(inv.outstanding_amount) > 0,
+  );
+
+  const outstandingTotal = openPayables.reduce(
+    (sum, inv) => sum + parseDecimalDisplay(inv.outstanding_amount),
+    0,
+  );
+
+  return {
+    outstandingTotal: Number(outstandingTotal.toFixed(2)),
+    openPayablesCount: openPayables.length,
   };
 }
 

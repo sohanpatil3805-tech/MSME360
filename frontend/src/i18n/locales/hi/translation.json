@@ -122,9 +122,11 @@
     "kpis": {
       "revenue": "कुल राजस्व",
       "expenses": "कुल व्यय",
+      "netProfit": "शुद्ध लाभ",
       "netCashFlow": "शुद्ध नकदी प्रवाह",
       "outstandingReceivables": "बकाया प्राप्य राशि",
-      "availableCash": "उपलब्ध नकदी",
+      "outstandingPayables": "बकाया देय राशि",
+      "availableCash": "उपलब्ध नकदी शेष",
       "workingCapital": "कार्यशील पूंजी आवश्यकता",
       "healthScore": "वित्तीय स्वास्थ्य स्कोर",
       "creditScore": "क्रेडिट तत्परता स्कोर",
@@ -136,6 +138,8 @@
       "revVsExpSub": "दर्ज किए गए लेन-देन से मासिक तुलना",
       "cashFlowTitle": "नकदी आवक बनाम जावक",
       "cashFlowSub": "मासिक नकदी प्रवाह और शुद्ध अंतर",
+      "expenseBreakdownTitle": "व्यय विवरण",
+      "expenseBreakdownSub": "श्रेणी के अनुसार दर्ज किए गए व्यय",
       "ageingTitle": "प्राप्य आयु विश्लेषण (Ageing)",
       "ageingSub": "देय तिथि के अनुसार ग्राहक चालान बकाया",
       "exposureTitle": "ग्राहक जोखिम (Exposure)",
@@ -150,6 +154,7 @@
       "forecastScenarioSub": "चरण 4–7 में सक्रिय होगा"
     },
     "panels": {
+      "businessOverview": "व्यवसाय अवलोकन",
       "cashSummary": "नकदी प्रवाह सारांश",
       "recentActivity": "हाल की वित्तीय गतिविधि",
       "alertsActions": "अलर्ट और अनुशंसित कार्रवाई",

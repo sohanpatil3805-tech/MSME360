@@ -9,6 +9,7 @@ import {
   FileWarning,
   HeartPulse,
   Plus,
+  Receipt,
   RefreshCw,
   Scale,
   TrendingUp,
@@ -20,17 +21,21 @@ import { CashBalanceTrendChart } from '../../components/charts/CashBalanceTrendC
 import { CashInflowOutflowChart } from '../../components/charts/CashInflowOutflowChart';
 import { ChartCard } from '../../components/charts/ChartCard';
 import { CustomerExposureChart } from '../../components/charts/CustomerExposureChart';
+import { ExpenseBreakdownChart } from '../../components/charts/ExpenseBreakdownChart';
 import { FinancialHealthBreakdownChart } from '../../components/charts/FinancialHealthBreakdownChart';
 import { ForecastScenarioChart } from '../../components/charts/ForecastScenarioChart';
 import { InvoicePaymentStatusChart } from '../../components/charts/InvoicePaymentStatusChart';
 import { ReceivablesAgeingChart } from '../../components/charts/ReceivablesAgeingChart';
 import { RevenueVsExpensesChart } from '../../components/charts/RevenueVsExpensesChart';
+import { BusinessOverviewCard } from '../../components/dashboard/BusinessOverviewCard';
 import { MetricCard } from '../../components/dashboard/MetricCard';
 import { Button } from '../../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../../components/ui/Card';
 import { CurrencyDisplay } from '../../components/ui/CurrencyDisplay';
 import { DateRangeSelector, type ReportingPeriod } from '../../components/ui/DateRangeSelector';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { ErrorState } from '../../components/ui/ErrorState';
+import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { StatusBadge, toneForStatus } from '../../components/ui/StatusBadge';
 import { useAuth } from '../../hooks/useAuth';
 import { useBusiness } from '../../hooks/useBusiness';
@@ -44,9 +49,11 @@ import {
 import { formatCurrencyFull, parseDecimalDisplay } from '../../utils/currency';
 import { formatDate, formatEnumLabel, formatTimestamp } from '../../utils/format';
 import {
+  buildExpenseBreakdown,
   buildInvoiceStatusDistribution,
   buildLedgerMetrics,
   buildMonthlyTransactionSeries,
+  buildPayablesSummary,
   buildReceivablesSummary,
   filterTransactionsByPeriod,
 } from './adapters';
@@ -60,7 +67,13 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const { openCreateBusiness } = useOutletContext<ShellContext>();
   const { user, isDemoMode } = useAuth();
-  const { selectedBusiness, selectedBusinessId, isLoading: bizLoading } = useBusiness();
+  const {
+    selectedBusiness,
+    selectedBusinessId,
+    isLoading: bizLoading,
+    error: bizError,
+    refreshBusinesses,
+  } = useBusiness();
   const [period, setPeriod] = useState<ReportingPeriod>('all');
 
   const txQuery = useTransactionsQuery(selectedBusinessId, { page: 1, page_size: 100 });
@@ -84,6 +97,10 @@ export function DashboardPage() {
     () => buildLedgerMetrics(filteredTransactions),
     [filteredTransactions],
   );
+  const expenseBreakdown = useMemo(
+    () => buildExpenseBreakdown(filteredTransactions),
+    [filteredTransactions],
+  );
   const monthlySeries = useMemo(
     () => buildMonthlyTransactionSeries(filteredTransactions),
     [filteredTransactions],
@@ -92,6 +109,7 @@ export function DashboardPage() {
     () => buildReceivablesSummary(invoices, customers),
     [invoices, customers],
   );
+  const payablesSummary = useMemo(() => buildPayablesSummary(invoices), [invoices]);
   const invoiceStatusSeries = useMemo(
     () => buildInvoiceStatusDistribution(invoices),
     [invoices],
@@ -117,6 +135,16 @@ export function DashboardPage() {
 
   const overdueInvoicesCount = invoices.filter((inv) => inv.payment_status === 'OVERDUE').length;
 
+  const primaryError =
+    txQuery.error || invQuery.error || custQuery.error || inventoryQuery.error || notifQuery.error;
+
+  const isRefreshing =
+    txQuery.isFetching ||
+    invQuery.isFetching ||
+    custQuery.isFetching ||
+    inventoryQuery.isFetching ||
+    notifQuery.isFetching;
+
   const handleRefreshAll = () => {
     void Promise.all([
       txQuery.refetch(),
@@ -127,7 +155,34 @@ export function DashboardPage() {
     ]);
   };
 
-  if (!bizLoading && !selectedBusiness) {
+  if (bizLoading) {
+    return (
+      <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
+        <div className="rounded-xl border border-border bg-surface p-5">
+          <LoadingSkeleton lines={2} />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="rounded-xl border border-border bg-surface p-4">
+              <LoadingSkeleton lines={3} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (bizError) {
+    return (
+      <ErrorState
+        error={bizError}
+        title="Unable to load business profiles"
+        onRetry={() => void refreshBusinesses()}
+      />
+    );
+  }
+
+  if (!selectedBusiness) {
     return (
       <EmptyState
         icon={<Building2 className="h-6 w-6" />}
@@ -152,15 +207,15 @@ export function DashboardPage() {
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="truncate text-lg font-semibold tracking-tight text-ink">
-              {selectedBusiness?.business_name || t('dashboard.title')}
+              {selectedBusiness.business_name || t('dashboard.title')}
             </h2>
             <StatusBadge tone={dataAvailability.tone}>{dataAvailability.label}</StatusBadge>
             {isDemoMode && <StatusBadge tone="warn">Demo Fixtures</StatusBadge>}
           </div>
           <p className="text-xs text-ink-muted">
-            {selectedBusiness ? formatEnumLabel(selectedBusiness.industry) : '—'} ·{' '}
-            {selectedBusiness?.business_code || ''} · {t('dashboard.lastUpdated')}:{' '}
-            {formatTimestamp(selectedBusiness?.updated_at, i18n.language)}
+            {formatEnumLabel(selectedBusiness.industry)} · {selectedBusiness.business_code} ·{' '}
+            {t('dashboard.lastUpdated')}:{' '}
+            {formatTimestamp(selectedBusiness.updated_at, i18n.language)}
           </p>
         </div>
 
@@ -170,18 +225,29 @@ export function DashboardPage() {
             variant="secondary"
             size="sm"
             onClick={handleRefreshAll}
-            disabled={txQuery.isFetching || invQuery.isFetching}
+            disabled={isRefreshing}
           >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${txQuery.isFetching || invQuery.isFetching ? 'animate-spin' : ''}`}
-            />
+            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
             {t('dashboard.refresh')}
           </Button>
         </div>
       </div>
 
-      {/* Row 1: Primary & Intelligence KPI Cards (4x2 responsive grid) */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Top-level API Error Banner with Retry */}
+      {primaryError && (
+        <ErrorState
+          error={primaryError}
+          title="Some dashboard data could not be loaded"
+          onRetry={handleRefreshAll}
+          retryLabel={t('common.retry')}
+        />
+      )}
+
+      {/* Row 1: Core Financial KPI Cards (6 required KPIs: 3x2 xl, 2x3 sm, 1 mobile) */}
+      <section
+        aria-label="Key financial metrics"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      >
         <MetricCard
           label={t('dashboard.kpis.revenue')}
           value={
@@ -190,12 +256,14 @@ export function DashboardPage() {
           sublabel={
             hasTransactions
               ? `${filteredTransactions.length} loaded ledger rows`
-              : 'No transactions recorded'
+              : 'No transactions recorded yet'
           }
           icon={<ArrowUpRight className="h-4 w-4" />}
           tone="positive"
-          tooltip="Sum of recorded operating credit transactions in the loaded window. Full-ledger server aggregates arrive in Phase 4."
+          tooltip="Sum of recorded operating credit transactions in the loaded window. Server-side aggregates are planned for the analytics API."
           isLoading={txQuery.isLoading}
+          error={txQuery.error}
+          onRetry={() => void txQuery.refetch()}
           href="/transactions"
         />
 
@@ -204,33 +272,47 @@ export function DashboardPage() {
           value={
             hasTransactions ? formatCurrencyFull(ledgerMetrics.totalExpenses, currency) : '—'
           }
-          sublabel={hasTransactions ? 'Recorded operating debits' : 'No transactions recorded'}
+          sublabel={
+            hasTransactions ? 'Recorded operating debits' : 'No transactions recorded yet'
+          }
           icon={<ArrowDownRight className="h-4 w-4" />}
           tone="warn"
           tooltip="Sum of recorded operating debit transactions in the loaded window."
           isLoading={txQuery.isLoading}
+          error={txQuery.error}
+          onRetry={() => void txQuery.refetch()}
           href="/transactions"
         />
 
         <MetricCard
-          label={t('dashboard.kpis.netCashFlow')}
-          value={
-            hasTransactions ? formatCurrencyFull(ledgerMetrics.netCashFlow, currency) : '—'
-          }
+          label={t('dashboard.kpis.netProfit')}
+          value={hasTransactions ? formatCurrencyFull(ledgerMetrics.netProfit, currency) : '—'}
           deltaLabel={
             hasTransactions
-              ? ledgerMetrics.netCashFlow >= 0
-                ? 'Net positive cash flow'
-                : 'Net cash outflow'
+              ? ledgerMetrics.netProfit >= 0
+                ? 'Operating surplus (loaded ledger)'
+                : 'Operating deficit (loaded ledger)'
               : undefined
           }
-          deltaTone={ledgerMetrics.netCashFlow >= 0 ? 'positive' : 'danger'}
-          sublabel={!hasTransactions ? 'No transactions recorded' : undefined}
+          deltaTone={ledgerMetrics.netProfit >= 0 ? 'positive' : 'danger'}
+          sublabel={!hasTransactions ? 'No transactions recorded yet' : undefined}
           icon={<TrendingUp className="h-4 w-4" />}
-          tone={ledgerMetrics.netCashFlow >= 0 ? 'ok' : 'danger'}
-          tooltip="Total inflows minus total outflows across loaded transactions."
+          tone={hasTransactions ? (ledgerMetrics.netProfit >= 0 ? 'ok' : 'danger') : 'neutral'}
+          tooltip="Calculated as loaded operating revenue minus loaded operating expenses. Not an audited P&L statement."
           isLoading={txQuery.isLoading}
+          error={txQuery.error}
+          onRetry={() => void txQuery.refetch()}
           href="/transactions"
+        />
+
+        <MetricCard
+          label={t('dashboard.kpis.availableCash')}
+          icon={<Wallet className="h-4 w-4" />}
+          tone="neutral"
+          isPendingIntelligence
+          pendingText={t('dashboard.kpis.pendingCashAssumptions')}
+          sublabel="Opening bank balance is not assumed to be zero."
+          tooltip="Requires bank statement ingestion and a verified opening cash balance endpoint."
         />
 
         <MetricCard
@@ -247,53 +329,35 @@ export function DashboardPage() {
           tone={receivablesSummary.outstandingTotal > 0 ? 'brand' : 'ok'}
           tooltip="Total unpaid balance across active customer invoices."
           isLoading={invQuery.isLoading}
+          error={invQuery.error}
+          onRetry={() => void invQuery.refetch()}
           href="/invoices"
         />
 
         <MetricCard
-          label={t('dashboard.kpis.availableCash')}
-          icon={<Wallet className="h-4 w-4" />}
-          tone="neutral"
-          isPendingIntelligence
-          pendingText={t('dashboard.kpis.pendingCashAssumptions')}
-          sublabel="Opening bank balance is never assumed to be zero."
-          tooltip="Requires bank statement ingestion & verified opening balance (Phase 4)."
-        />
-
-        <MetricCard
-          label={t('dashboard.kpis.workingCapital')}
-          icon={<Scale className="h-4 w-4" />}
-          tone="neutral"
-          isPendingIntelligence
-          pendingText={t('dashboard.kpis.pendingIntelligence')}
-          sublabel="DSO / DPO / DIO & trapped capital engine"
-          tooltip="Computed server-side in Phase 4 Working Capital module."
-        />
-
-        <MetricCard
-          label={t('dashboard.kpis.healthScore')}
-          icon={<HeartPulse className="h-4 w-4" />}
-          tone="neutral"
-          isPendingIntelligence
-          pendingText={t('dashboard.kpis.pendingIntelligence')}
-          sublabel="Liquidity, solvency & margin dimensions"
-          tooltip="Computed server-side in Phase 4 Financial Health module."
-          href="/intelligence/financial-health"
-        />
-
-        <MetricCard
-          label={t('dashboard.kpis.creditScore')}
-          icon={<CreditCard className="h-4 w-4" />}
-          tone="neutral"
-          isPendingIntelligence
-          pendingText={t('dashboard.kpis.pendingIntelligence')}
-          sublabel="Explainable weighted readiness factors"
-          tooltip="Computed server-side in Phase 6 Credit Passport module."
-          href="/intelligence/credit-passport"
+          label={t('dashboard.kpis.outstandingPayables')}
+          value={
+            hasInvoices ? formatCurrencyFull(payablesSummary.outstandingTotal, currency) : '—'
+          }
+          sublabel={
+            hasInvoices
+              ? `${payablesSummary.openPayablesCount} open supplier invoices`
+              : 'No supplier invoices recorded'
+          }
+          icon={<Receipt className="h-4 w-4" />}
+          tone={payablesSummary.outstandingTotal > 0 ? 'warn' : 'ok'}
+          tooltip="Total unpaid balance across active supplier invoices."
+          isLoading={invQuery.isLoading}
+          error={invQuery.error}
+          onRetry={() => void invQuery.refetch()}
+          href="/invoices"
         />
       </section>
 
-      {/* Row 2: Revenue vs Expenses + Cash-Flow Summary & Inflow/Outflow */}
+      {/* Row 2: Business Overview */}
+      <BusinessOverviewCard business={selectedBusiness} />
+
+      {/* Row 3: Financial Overview — Revenue vs Expenses + Cash-Flow Summary */}
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="xl:col-span-8">
           <ChartCard
@@ -325,42 +389,46 @@ export function DashboardPage() {
             </div>
           </CardHeader>
           <CardBody className="flex flex-1 flex-col justify-between space-y-4">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between rounded-lg border border-border bg-canvas/70 px-3.5 py-2.5">
-                <span className="text-xs text-ink-muted">Total Cash Inflows</span>
-                <CurrencyDisplay
-                  amount={hasTransactions ? ledgerMetrics.totalInflow : null}
-                  currency={currency}
-                  className="text-xs font-semibold text-positive"
-                />
+            {txQuery.isLoading ? (
+              <LoadingSkeleton lines={4} />
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between rounded-lg border border-border bg-canvas/70 px-3.5 py-2.5">
+                  <span className="text-xs text-ink-muted">Total Cash Inflows</span>
+                  <CurrencyDisplay
+                    amount={hasTransactions ? ledgerMetrics.totalInflow : null}
+                    currency={currency}
+                    className="text-xs font-semibold text-positive"
+                  />
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-border bg-canvas/70 px-3.5 py-2.5">
+                  <span className="text-xs text-ink-muted">Total Cash Outflows</span>
+                  <CurrencyDisplay
+                    amount={hasTransactions ? ledgerMetrics.totalOutflow : null}
+                    currency={currency}
+                    className="text-xs font-semibold text-danger"
+                  />
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-border bg-brand-soft/40 px-3.5 py-2.5">
+                  <span className="text-xs font-semibold text-ink">Net Period Cash Flow</span>
+                  <CurrencyDisplay
+                    amount={hasTransactions ? ledgerMetrics.netCashFlow : null}
+                    currency={currency}
+                    className="text-xs font-bold text-ink"
+                  />
+                </div>
               </div>
-              <div className="flex items-center justify-between rounded-lg border border-border bg-canvas/70 px-3.5 py-2.5">
-                <span className="text-xs text-ink-muted">Total Cash Outflows</span>
-                <CurrencyDisplay
-                  amount={hasTransactions ? ledgerMetrics.totalOutflow : null}
-                  currency={currency}
-                  className="text-xs font-semibold text-danger"
-                />
-              </div>
-              <div className="flex items-center justify-between rounded-lg border border-border bg-brand-soft/40 px-3.5 py-2.5">
-                <span className="text-xs font-semibold text-ink">Net Period Flow</span>
-                <CurrencyDisplay
-                  amount={hasTransactions ? ledgerMetrics.netCashFlow : null}
-                  currency={currency}
-                  className="text-xs font-bold text-ink"
-                />
-              </div>
-            </div>
+            )}
 
             <div className="rounded-lg border border-dashed border-border px-3.5 py-3 text-[11px] leading-relaxed text-ink-subtle">
-              Phase 4 introduces server-side cash-flow forecasting (`/analytics/cash-flow/forecasts/`)
-              and opening-balance reconciliation.
+              Server-side cash-flow forecasting (`/analytics/cash-flow/forecasts/`) and verified
+              opening-balance reconciliation are scheduled for a subsequent analytics phase.
             </div>
           </CardBody>
         </Card>
       </section>
 
-      {/* Row 2b: Cash Inflow vs Outflow + Invoice Payment Status */}
+      {/* Row 3b: Cash Inflow vs Outflow + Expense Breakdown */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChartCard
           title={t('dashboard.charts.cashFlowTitle')}
@@ -376,6 +444,22 @@ export function DashboardPage() {
         </ChartCard>
 
         <ChartCard
+          title={t('dashboard.charts.expenseBreakdownTitle')}
+          subtitle={t('dashboard.charts.expenseBreakdownSub')}
+          isLoading={txQuery.isLoading}
+          error={txQuery.error}
+          onRetry={() => void txQuery.refetch()}
+          isEmpty={expenseBreakdown.length === 0}
+          emptyTitle="No expense records yet"
+          emptyBody="Categorized debit transactions will populate your operating expense breakdown."
+        >
+          <ExpenseBreakdownChart data={expenseBreakdown} currency={currency} />
+        </ChartCard>
+      </section>
+
+      {/* Row 4: Invoice Status, Receivables Ageing & Customer Exposure */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <ChartCard
           title={t('dashboard.charts.invoiceStatusTitle')}
           subtitle={t('dashboard.charts.invoiceStatusSub')}
           isLoading={invQuery.isLoading}
@@ -387,10 +471,7 @@ export function DashboardPage() {
         >
           <InvoicePaymentStatusChart data={invoiceStatusSeries} currency={currency} />
         </ChartCard>
-      </section>
 
-      {/* Row 3: Receivables Ageing + Customer Exposure */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChartCard
           title={t('dashboard.charts.ageingTitle')}
           subtitle={t('dashboard.charts.ageingSub')}
@@ -422,7 +503,7 @@ export function DashboardPage() {
         </ChartCard>
       </section>
 
-      {/* Row 4: Recent Financial Activity + Alerts & Recommended Actions */}
+      {/* Row 5: Recent Financial Activity + Alerts & Recommended Actions */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -437,7 +518,11 @@ export function DashboardPage() {
             </Link>
           </CardHeader>
           <CardBody>
-            {transactions.length === 0 ? (
+            {txQuery.isLoading ? (
+              <LoadingSkeleton lines={5} />
+            ) : txQuery.error ? (
+              <ErrorState error={txQuery.error} onRetry={() => void txQuery.refetch()} />
+            ) : transactions.length === 0 ? (
               <EmptyState
                 icon={<Activity className="h-5 w-5" />}
                 title="No recent transactions"
@@ -477,65 +562,102 @@ export function DashboardPage() {
               <h3 className="text-sm font-semibold text-ink">
                 {t('dashboard.panels.alertsActions')}
               </h3>
-              <p className="text-xs text-ink-subtle">Live notifications & ledger status checks</p>
+              <p className="text-xs text-ink-subtle">Live notifications &amp; ledger status checks</p>
             </div>
             <Link to="/notifications" className="text-xs font-medium text-brand hover:underline">
               {t('notifications.viewAll')}
             </Link>
           </CardHeader>
           <CardBody className="space-y-3">
-            {overdueInvoicesCount > 0 && (
-              <div className="flex items-start gap-2.5 rounded-lg border border-danger/25 bg-danger-soft/50 p-3 text-xs text-danger">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <div>
-                  <p className="font-semibold">{overdueInvoicesCount} overdue invoice(s)</p>
-                  <Link to="/invoices" className="underline">
-                    Review overdue invoices
-                  </Link>
-                </div>
-              </div>
-            )}
-            {lowStockCount > 0 && (
-              <div className="flex items-start gap-2.5 rounded-lg border border-warn/25 bg-warn-soft/60 p-3 text-xs text-warn">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <div>
-                  <p className="font-semibold">{lowStockCount} inventory SKU(s) at or below reorder threshold</p>
-                  <Link to="/inventory" className="underline">
-                    Inspect inventory levels
-                  </Link>
-                </div>
-              </div>
-            )}
-            {notifications.slice(0, 3).map((n) => (
-              <div
-                key={n.id}
-                className="flex items-start justify-between gap-2 rounded-lg border border-border bg-canvas/60 p-3 text-xs"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold text-ink">{n.title}</p>
-                  <p className="mt-0.5 text-[11px] text-ink-muted">{n.message}</p>
-                </div>
-                <StatusBadge tone={toneForStatus(n.severity)}>{n.severity}</StatusBadge>
-              </div>
-            ))}
-            {overdueInvoicesCount === 0 && lowStockCount === 0 && notifications.length === 0 && (
-              <EmptyState
-                icon={<AlertCircle className="h-5 w-5" />}
-                title="No active operational alerts"
-                body="Automated stress radar and cash-flow risk alerts activate in Phases 4–5."
-              />
+            {notifQuery.isLoading ? (
+              <LoadingSkeleton lines={3} />
+            ) : (
+              <>
+                {overdueInvoicesCount > 0 && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-danger/25 bg-danger-soft/50 p-3 text-xs text-danger">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div>
+                      <p className="font-semibold">{overdueInvoicesCount} overdue invoice(s)</p>
+                      <Link to="/invoices" className="underline">
+                        Review overdue invoices
+                      </Link>
+                    </div>
+                  </div>
+                )}
+                {lowStockCount > 0 && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-warn/25 bg-warn-soft/60 p-3 text-xs text-warn">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div>
+                      <p className="font-semibold">
+                        {lowStockCount} inventory SKU(s) at or below reorder threshold
+                      </p>
+                      <Link to="/inventory" className="underline">
+                        Inspect inventory levels
+                      </Link>
+                    </div>
+                  </div>
+                )}
+                {notifications.slice(0, 3).map((n) => (
+                  <div
+                    key={n.id}
+                    className="flex items-start justify-between gap-2 rounded-lg border border-border bg-canvas/60 p-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-ink">{n.title}</p>
+                      <p className="mt-0.5 text-[11px] text-ink-muted">{n.message}</p>
+                    </div>
+                    <StatusBadge tone={toneForStatus(n.severity)}>{n.severity}</StatusBadge>
+                  </div>
+                ))}
+                {overdueInvoicesCount === 0 && lowStockCount === 0 && notifications.length === 0 && (
+                  <EmptyState
+                    icon={<AlertCircle className="h-5 w-5" />}
+                    title="No active operational alerts"
+                    body="Automated stress radar and cash-flow risk alerts connect once analytics endpoints are live."
+                  />
+                )}
+              </>
             )}
           </CardBody>
         </Card>
       </section>
 
-      {/* Row 5: Future Intelligence Visualization Previews (honest pending states) */}
+      {/* Row 6: Future Intelligence Visualization Previews (honest pending states) */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-ink">
             {t('dashboard.panels.healthCreditPreview')}
           </h3>
           <StatusBadge tone="neutral">{t('common.pendingPhase')}</StatusBadge>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricCard
+            label={t('dashboard.kpis.workingCapital')}
+            icon={<Scale className="h-4 w-4" />}
+            tone="neutral"
+            isPendingIntelligence
+            pendingText={t('dashboard.kpis.pendingIntelligence')}
+            sublabel="DSO / DPO / DIO & trapped capital engine"
+          />
+          <MetricCard
+            label={t('dashboard.kpis.healthScore')}
+            icon={<HeartPulse className="h-4 w-4" />}
+            tone="neutral"
+            isPendingIntelligence
+            pendingText={t('dashboard.kpis.pendingIntelligence')}
+            sublabel="Liquidity, solvency & margin dimensions"
+            href="/intelligence/financial-health"
+          />
+          <MetricCard
+            label={t('dashboard.kpis.creditScore')}
+            icon={<CreditCard className="h-4 w-4" />}
+            tone="neutral"
+            isPendingIntelligence
+            pendingText={t('dashboard.kpis.pendingIntelligence')}
+            sublabel="Explainable weighted readiness factors"
+            href="/intelligence/credit-passport"
+          />
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -544,7 +666,7 @@ export function DashboardPage() {
             subtitle={t('dashboard.charts.cashBalanceSub')}
             isEmpty
             emptyTitle="Opening balance required"
-            emptyBody="Cash balance trend renders once bank opening balance & Phase 4 cash ledger API are connected."
+            emptyBody="Cash balance trend renders once bank opening balance & cash ledger API are connected."
             heightClass="h-56"
           >
             <CashBalanceTrendChart data={[]} currency={currency} />
@@ -554,7 +676,7 @@ export function DashboardPage() {
             title={t('dashboard.charts.healthBreakdownTitle')}
             subtitle={t('dashboard.charts.healthBreakdownSub')}
             isEmpty
-            emptyTitle="Health scoring pending Phase 4"
+            emptyTitle="Health scoring pending backend API"
             emptyBody="Dimension scores (liquidity, solvency, efficiency, margin) will populate from /health-assessments/latest/."
             heightClass="h-56"
           >
@@ -566,7 +688,7 @@ export function DashboardPage() {
             subtitle={t('dashboard.charts.forecastScenarioSub')}
             isEmpty
             emptyTitle="Forecasting & Digital Twin pending"
-            emptyBody="Historical vs. forecast confidence bands and what-if simulations connect in Phases 4–7."
+            emptyBody="Historical vs. forecast confidence bands and what-if simulations connect in later phases."
             heightClass="h-56"
           >
             <ForecastScenarioChart data={[]} currency={currency} />
