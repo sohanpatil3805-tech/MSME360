@@ -48,6 +48,24 @@ export const API_ENDPOINTS = {
       `/businesses/${segment(businessId)}/reconciliation/findings/`,
     reconciliationRun: (businessId: string) =>
       `/businesses/${segment(businessId)}/reconciliation/run/`,
+    cashflowSummary: (businessId: string) =>
+      `/businesses/${segment(businessId)}/cashflow/summary/`,
+    cashflowTrends: (businessId: string) =>
+      `/businesses/${segment(businessId)}/cashflow/trends/`,
+    cashflowCategories: (businessId: string) =>
+      `/businesses/${segment(businessId)}/cashflow/categories/`,
+    cashflowIndicators: (businessId: string) =>
+      `/businesses/${segment(businessId)}/cashflow/indicators/`,
+    workingCapitalSummary: (businessId: string) =>
+      `/businesses/${segment(businessId)}/working-capital/summary/`,
+    receivablesSummary: (businessId: string) =>
+      `/businesses/${segment(businessId)}/receivables/summary/`,
+    receivablesAgeing: (businessId: string) =>
+      `/businesses/${segment(businessId)}/receivables/ageing/`,
+    payablesSummary: (businessId: string) =>
+      `/businesses/${segment(businessId)}/payables/summary/`,
+    payablesAgeing: (businessId: string) =>
+      `/businesses/${segment(businessId)}/payables/ageing/`,
     inventory: (businessId: string) => `/businesses/${segment(businessId)}/inventory/`,
     inventoryDetail: (businessId: string, itemId: string) =>
       `/businesses/${segment(businessId)}/inventory/${segment(itemId)}/`,

@@ -37,7 +37,7 @@ const DataQualityPage = lazy(() =>
   import('../features/data-quality/DataQualityPage').then((m) => ({ default: m.DataQualityPage })),
 );
 const CashFlowPage = lazy(() =>
-  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
+  import('../features/cashflow/CashFlowPage').then((m) => ({
     default: m.CashFlowPage,
   })),
 );

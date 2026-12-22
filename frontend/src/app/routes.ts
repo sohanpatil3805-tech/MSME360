@@ -204,7 +204,6 @@ export const NAV_GROUPS: NavGroup[] = [
         to: ROUTES.CASHFLOW,
         labelKey: 'nav.cashFlow',
         icon: TrendingUp,
-        comingSoon: true,
         matchPaths: [ROUTES.CASHFLOW, ROUTES.INTELLIGENCE_CASH_FLOW],
       },
       {

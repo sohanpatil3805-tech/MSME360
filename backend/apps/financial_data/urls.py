@@ -2,6 +2,17 @@
 
 from django.urls import path
 
+from apps.financial_data.cashflow_views import (
+    CashflowCategoriesView,
+    CashflowIndicatorsView,
+    CashflowSummaryView,
+    CashflowTrendsView,
+    PayablesAgeingView,
+    PayablesSummaryView,
+    ReceivablesAgeingView,
+    ReceivablesSummaryView,
+    WorkingCapitalSummaryView,
+)
 from apps.financial_data.import_views import (
     ImportConfirmView,
     ImportDetailView,
@@ -59,6 +70,15 @@ urlpatterns = [
     path("reconciliation/summary/", ReconciliationSummaryView.as_view(), name="reconciliation-summary"),
     path("reconciliation/findings/", ReconciliationFindingListView.as_view(), name="reconciliation-findings"),
     path("reconciliation/run/", ReconciliationRunView.as_view(), name="reconciliation-run"),
+    path("cashflow/summary/", CashflowSummaryView.as_view(), name="cashflow-summary"),
+    path("cashflow/trends/", CashflowTrendsView.as_view(), name="cashflow-trends"),
+    path("cashflow/categories/", CashflowCategoriesView.as_view(), name="cashflow-categories"),
+    path("cashflow/indicators/", CashflowIndicatorsView.as_view(), name="cashflow-indicators"),
+    path("working-capital/summary/", WorkingCapitalSummaryView.as_view(), name="working-capital-summary"),
+    path("receivables/summary/", ReceivablesSummaryView.as_view(), name="receivables-summary"),
+    path("receivables/ageing/", ReceivablesAgeingView.as_view(), name="receivables-ageing"),
+    path("payables/summary/", PayablesSummaryView.as_view(), name="payables-summary"),
+    path("payables/ageing/", PayablesAgeingView.as_view(), name="payables-ageing"),
     path("transactions/", TransactionListCreateView.as_view(), name="transaction-list-create"),
     path("transactions/<uuid:tx_id>/", TransactionDetailView.as_view(), name="transaction-detail"),
     path("inventory/", InventoryItemListCreateView.as_view(), name="inventory-list-create"),
