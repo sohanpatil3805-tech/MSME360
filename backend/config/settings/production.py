@@ -5,7 +5,14 @@ import os
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F401, F403
-from .base import ALLOWED_HOSTS, DATABASES, build_postgres_database_config
+from .base import (
+    MIDDLEWARE,
+    REST_FRAMEWORK,
+    build_postgres_database_config,
+    env_bool,
+    env_int,
+    env_list,
+)
 
 DEBUG = False
 
@@ -13,6 +20,11 @@ SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
 if not SECRET_KEY:
     raise ImproperlyConfigured("SECRET_KEY environment variable is required in production.")
 
+if len(SECRET_KEY) < 50 or SECRET_KEY.startswith(("replace-with", "dev-only", "django-insecure")):
+    raise ImproperlyConfigured("SECRET_KEY must be a random value of at least 50 characters.")
+
+# no localhost defaults here, a missing value has to stop the start
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 if not ALLOWED_HOSTS:
     raise ImproperlyConfigured("ALLOWED_HOSTS environment variable is required in production.")
 
@@ -36,8 +48,29 @@ if sslmode not in {"require", "verify-ca", "verify-full"}:
         "Production PostgreSQL connections must enforce SSL (sslmode=require, verify-ca, or verify-full)."
     )
 
+CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+if not CORS_ALLOWED_ORIGINS:
+    raise ImproperlyConfigured(
+        "CORS_ALLOWED_ORIGINS must contain the address of the frontend in production."
+    )
+
+API_DOCS_ENABLED = env_bool("API_DOCS_ENABLED", False)
+
+# number of proxies in front of the app, so the rate limit sees the real client address
+REST_FRAMEWORK["NUM_PROXIES"] = env_int("NUM_PROXIES", 1)
+
+# WhiteNoise serves the admin files, right after SecurityMiddleware
+MIDDLEWARE = [MIDDLEWARE[0], "whitenoise.middleware.WhiteNoiseMiddleware", *MIDDLEWARE[1:]]
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+
 # Transport & browser security headers
 SECURE_SSL_REDIRECT = True
+# the hosting platform checks this address over plain HTTP
+SECURE_REDIRECT_EXEMPT = [r"^api/v1/health/$"]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True

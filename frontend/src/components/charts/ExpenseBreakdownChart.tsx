@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import type { ExpenseBreakdownPoint } from '../../features/dashboard/adapters';
 import { formatCurrencyCompact, formatCurrencyFull } from '../../utils/currency';
+import { formatEnumLabel } from '../../utils/format';
 
 const CATEGORY_COLORS = [
   '#0f5f73',
@@ -39,6 +40,7 @@ export function ExpenseBreakdownChart({ data, currency = 'INR' }: ExpenseBreakdo
         <YAxis
           type="category"
           dataKey="category"
+          tickFormatter={formatEnumLabel}
           width={118}
           tick={{ fontSize: 11, fill: '#334155' }}
         />
@@ -48,7 +50,7 @@ export function ExpenseBreakdownChart({ data, currency = 'INR' }: ExpenseBreakdo
             const row = payload[0].payload as ExpenseBreakdownPoint;
             return (
               <div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-sm">
-                <p className="font-semibold text-ink">{row.category}</p>
+                <p className="font-semibold text-ink">{formatEnumLabel(row.category)}</p>
                 <p className="mt-1 text-ink-muted">
                   Amount:{' '}
                   <span className="font-semibold text-ink tabular-nums">

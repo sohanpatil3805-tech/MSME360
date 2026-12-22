@@ -25,11 +25,11 @@ export function NotFoundPage() {
               404 · {t('nav.notFound', { defaultValue: 'Page Not Found' })}
             </p>
             <h1 className="text-lg font-semibold text-ink">
-              We could not find that MSME360 route
+              We could not find that page
             </h1>
             <p className="text-xs leading-relaxed text-ink-muted">
-              The page you requested does not exist or has moved. Use the navigation below to
-              return to a supported workspace route.
+              The page you requested does not exist or has moved. Use the button below to
+              go back.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-2">

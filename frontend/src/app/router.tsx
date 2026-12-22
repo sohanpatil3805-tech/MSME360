@@ -66,9 +66,9 @@ const FinancialHealthPage = lazy(() =>
     default: m.FinancialHealthPage,
   })),
 );
-const LenderInvestigationPage = lazy(() =>
-  import('../features/intelligence/IntelligenceBlueprintPages').then((m) => ({
-    default: m.LenderInvestigationPage,
+const GrowthAdvisorPage = lazy(() =>
+  import('../features/digital-twin/GrowthAdvisorPage').then((m) => ({
+    default: m.GrowthAdvisorPage,
   })),
 );
 const StressRadarPage = lazy(() =>
@@ -176,8 +176,8 @@ export const appRoutes: RouteObject[] = [
           { path: 'intelligence/stress-radar', element: withSuspense(<StressRadarPage />) },
           { path: 'intelligence/digital-twin', element: withSuspense(<DigitalTwinPage />) },
           {
-            path: 'intelligence/lender-investigation',
-            element: withSuspense(<LenderInvestigationPage />),
+            path: 'intelligence/growth-advisor',
+            element: withSuspense(<GrowthAdvisorPage />),
           },
           { path: '*', element: <NotFoundPage /> },
         ],

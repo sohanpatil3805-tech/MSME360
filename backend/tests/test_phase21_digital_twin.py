@@ -679,7 +679,7 @@ class DemoBusinessTests(APITestCase):
         )
         better = (Scenario(revenue_percent=D("20")), Scenario(expense_percent=D("-20")))
         businesses = Business.objects.filter(business_code__startswith="DEMO-")
-        self.assertEqual(businesses.count(), 4)
+        self.assertEqual(businesses.count(), 5)
         for business in businesses:
             health = get_financial_health(business, day)
             passport = get_credit_passport(business, day)
@@ -704,9 +704,13 @@ class DemoBusinessTests(APITestCase):
                 )
             advice = get_growth_advice(business, day)
             self.assertEqual(advice, get_growth_advice(business, day))
-            self.assertTrue(advice["warnings"])
             codes = [i["code"] for i in advice["opportunities"]]
-            self.assertNotIn("FOCUS_STRONG_CATEGORY", codes)
-            self.assertNotIn("EVALUATE_BORROWING", codes)
+            if business.business_code == "DEMO-GRW-001":
+                self.assertIn("FOCUS_STRONG_CATEGORY", codes)
+            else:
+                # these four spend more than they earn
+                self.assertTrue(advice["warnings"])
+                self.assertNotIn("FOCUS_STRONG_CATEGORY", codes)
+                self.assertNotIn("EVALUATE_BORROWING", codes)
             self.assertEqual(health, get_financial_health(business, day))
             self.assertEqual(passport, get_credit_passport(business, day))

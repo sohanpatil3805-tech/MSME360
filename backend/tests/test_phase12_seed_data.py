@@ -41,7 +41,7 @@ class SeedDemoDataCommandTests(TestCase):
         call_command("seed_demo_data", *args, stdout=out)
         return out.getvalue()
 
-    def test_generates_all_four_scenarios_with_target_volumes(self):
+    def test_generates_all_five_scenarios_with_target_volumes(self):
         output = self._run_seed(
             "--all",
             "--seed",
@@ -53,9 +53,10 @@ class SeedDemoDataCommandTests(TestCase):
         self.assertIn("DEMO-RTL-001", output)
         self.assertIn("DEMO-SRV-001", output)
         self.assertIn("DEMO-STR-001", output)
+        self.assertIn("DEMO-GRW-001", output)
 
         businesses = Business.objects.filter(business_code__startswith="DEMO-")
-        self.assertEqual(businesses.count(), 4)
+        self.assertEqual(businesses.count(), 5)
 
         for biz in businesses:
             self.assertIsNone(biz.gstin)
@@ -255,7 +256,7 @@ class DemoDataAPIIsolationAndDashboardTests(APITestCase):
         biz_resp = self.client.get("/api/v1/businesses/")
         self.assertEqual(biz_resp.status_code, 200)
         codes = {b["business_code"] for b in biz_resp.json()["data"]}
-        self.assertTrue({f"DEMO-{tag}-001" for tag in ("MFG", "RTL", "SRV", "STR")}.issubset(codes))
+        self.assertTrue({f"DEMO-{tag}-001" for tag in ("MFG", "RTL", "SRV", "STR", "GRW")}.issubset(codes))
 
         for endpoint in (
             "transactions",
@@ -290,4 +291,4 @@ class DemoDataAPIIsolationAndDashboardTests(APITestCase):
             FinancialTransaction.objects.filter(business=self.rtl_biz).values_list("id", flat=True)
         )
         self.assertTrue(mfg_tx_ids.isdisjoint(rtl_tx_ids))
-        self.assertEqual(len(SCENARIO_KEYS), 4)
+        self.assertEqual(len(SCENARIO_KEYS), 5)

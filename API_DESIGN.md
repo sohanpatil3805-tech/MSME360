@@ -204,6 +204,8 @@ Details are in [BUSINESS_DIGITAL_TWIN_AND_GROWTH_ADVISOR.md](./docs/BUSINESS_DIG
 
 ---
 
-## 4. Planned Future Endpoints (Phases 3–8)
+## 4. Not Built
 
-OCR extraction jobs, reconciliation matching runs, working capital analytics, cash-flow forecasting, and Lender Investigation Dashboard endpoints are documented in [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) and deferred to Phases 3–8.
+OCR of paper bills, PDF import and the lender endpoints do not exist. They are ideas for later in [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md).
+
+Login and registration answer with HTTP 429 after 20 tries in a minute from one address.

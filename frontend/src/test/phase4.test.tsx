@@ -164,7 +164,7 @@ describe('Phase 4: Application shell, navigation, breadcrumbs, and 404 handling'
 
     await waitFor(() => {
       expect(screen.getByText(/404/i)).toBeInTheDocument();
-      expect(screen.getByText(/we could not find that msme360 route/i)).toBeInTheDocument();
+      expect(screen.getByText(/we could not find that page/i)).toBeInTheDocument();
     });
     expect(screen.getByRole('link', { name: /go to dashboard/i })).toBeInTheDocument();
   });

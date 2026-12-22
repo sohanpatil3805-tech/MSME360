@@ -239,7 +239,7 @@ export function FinancialImportWizard({
             <div>
               <h3 className="text-sm font-semibold text-ink">Upload Financial Spreadsheet</h3>
               <p className="text-xs text-ink-subtle">
-                Supported formats: UTF-8 CSV (.csv) and Excel (.xlsx). Max 5 MB / 2,000 rows. PDF &amp; OCR arrive in Phase 23.
+                Supported formats: UTF-8 CSV (.csv) and Excel (.xlsx). Max 5 MB / 2,000 rows. PDF files are not supported.
               </p>
             </div>
           </CardHeader>

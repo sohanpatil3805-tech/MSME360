@@ -8,22 +8,21 @@ import {
   CreditCard,
   FileWarning,
   HeartPulse,
+  LifeBuoy,
   Plus,
+  Radar,
   Receipt,
   RefreshCw,
-  Scale,
   TrendingUp,
   Wallet,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { CashBalanceTrendChart } from '../../components/charts/CashBalanceTrendChart';
 import { CashInflowOutflowChart } from '../../components/charts/CashInflowOutflowChart';
 import { ChartCard } from '../../components/charts/ChartCard';
 import { CustomerExposureChart } from '../../components/charts/CustomerExposureChart';
 import { ExpenseBreakdownChart } from '../../components/charts/ExpenseBreakdownChart';
 import { FinancialHealthBreakdownChart } from '../../components/charts/FinancialHealthBreakdownChart';
-import { ForecastScenarioChart } from '../../components/charts/ForecastScenarioChart';
 import { InvoicePaymentStatusChart } from '../../components/charts/InvoicePaymentStatusChart';
 import { ReceivablesAgeingChart } from '../../components/charts/ReceivablesAgeingChart';
 import { RevenueVsExpensesChart } from '../../components/charts/RevenueVsExpensesChart';
@@ -40,13 +39,17 @@ import { StatusBadge, toneForStatus } from '../../components/ui/StatusBadge';
 import { useAuth } from '../../hooks/useAuth';
 import { useBusiness } from '../../hooks/useBusiness';
 import {
+  useBusinessStressQuery,
+  useCashflowRescueQuery,
   useFinancialHealthQuery,
   useInventoryQuery,
   useNotificationsQuery,
   useTransactionsQuery,
+  useTwinBaselineQuery,
 } from '../../hooks/useQueries';
 import { formatCurrencyFull, parseDecimalDisplay } from '../../utils/currency';
 import { formatDate, formatEnumLabel, formatTimestamp } from '../../utils/format';
+import { stressTone } from '../business-stress/helpers';
 import { categoryTone } from '../financial-health/helpers';
 import {
   EMPTY_INVOICE_TOTALS,
@@ -78,9 +81,23 @@ export function DashboardPage() {
   // only the rows shown under recent activity, the totals do not depend on this list
   const recentTxQuery = useTransactionsQuery(selectedBusinessId, { page: 1, page_size: 5 });
   const inventoryQuery = useInventoryQuery(selectedBusinessId, 1);
-  const notifQuery = useNotificationsQuery({ page: 1 });
+  const notifQuery = useNotificationsQuery({
+    page: 1,
+    business_id: selectedBusinessId ?? undefined,
+  });
   const healthQuery = useFinancialHealthQuery(selectedBusinessId);
   const health = healthQuery.data;
+  const stressQuery = useBusinessStressQuery(selectedBusinessId);
+  const stress = stressQuery.data;
+  const rescueQuery = useCashflowRescueQuery(selectedBusinessId);
+  const rescue = rescueQuery.data;
+  const urgentActions = rescue ? rescue.counts.critical + rescue.counts.high : 0;
+  const forecastQuery = useTwinBaselineQuery(selectedBusinessId, 3);
+  const forecastMonths = (forecastQuery.data?.projection?.months ?? []).map((month) => ({
+    period: month.period,
+    revenue: parseDecimalDisplay(month.revenue),
+    expenses: parseDecimalDisplay(month.expenses),
+  }));
   const healthScores = (health?.components ?? []).flatMap((c) =>
     c.score === null ? [] : [{ dimension: c.title, score: c.score }],
   );
@@ -291,8 +308,8 @@ export function DashboardPage() {
           tone="neutral"
           isPendingIntelligence
           pendingText={t('dashboard.kpis.pendingCashAssumptions')}
-          sublabel="Opening bank balance is not assumed to be zero."
-          tooltip="Requires bank statement ingestion and a verified opening cash balance endpoint."
+          sublabel="MSME360 does not store the bank balance."
+          tooltip="No cash figure is shown because it would be a guess."
         />
 
         <MetricCard
@@ -397,10 +414,12 @@ export function DashboardPage() {
               </div>
             )}
 
-            <div className="rounded-lg border border-dashed border-border px-3.5 py-3 text-[11px] leading-relaxed text-ink-subtle">
-              Server-side cash-flow forecasting (`/analytics/cash-flow/forecasts/`) and verified
-              opening-balance reconciliation are scheduled for a subsequent analytics phase.
-            </div>
+            <Link
+              to="/cashflow"
+              className="text-xs font-medium text-brand hover:underline"
+            >
+              Open cash flow
+            </Link>
           </CardBody>
         </Card>
       </section>
@@ -599,24 +618,13 @@ export function DashboardPage() {
         </Card>
       </section>
 
-      {/* Row 6: Future Intelligence Visualization Previews (honest pending states) */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-ink">
-            {t('dashboard.panels.healthCreditPreview')}
-          </h3>
-          <StatusBadge tone="neutral">{t('common.pendingPhase')}</StatusBadge>
-        </div>
+      {/* Row 6: scores from the intelligence pages */}
+      <section className="space-y-3" aria-label="Business intelligence">
+        <h3 className="text-sm font-semibold text-ink">
+          {t('dashboard.panels.healthCreditPreview')}
+        </h3>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <MetricCard
-            label={t('dashboard.kpis.workingCapital')}
-            icon={<Scale className="h-4 w-4" />}
-            tone="neutral"
-            isPendingIntelligence
-            pendingText={t('dashboard.kpis.pendingIntelligence')}
-            sublabel="DSO / DPO / DIO & trapped capital engine"
-          />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard
             label={t('dashboard.kpis.healthScore')}
             icon={<HeartPulse className="h-4 w-4" />}
@@ -639,28 +647,47 @@ export function DashboardPage() {
             href="/intelligence/financial-health"
           />
           <MetricCard
+            label={t('nav.stressRadar')}
+            icon={<Radar className="h-4 w-4" />}
+            tone={stress ? stressTone(stress.category.code) : 'neutral'}
+            isLoading={stressQuery.isLoading}
+            error={stressQuery.error}
+            onRetry={() => void stressQuery.refetch()}
+            isPendingIntelligence={isDemoMode}
+            pendingText="Not available in demo mode"
+            value={
+              stress && stress.overall_score !== null
+                ? `${stress.overall_score} / ${stress.score_scale.max}`
+                : 'Not enough data'
+            }
+            sublabel={stress ? `${stress.category.label}. Lower is better` : undefined}
+            href="/intelligence/stress-radar"
+          />
+          <MetricCard
+            label={t('nav.cashflowRescue')}
+            icon={<LifeBuoy className="h-4 w-4" />}
+            tone={urgentActions > 0 ? 'warn' : 'neutral'}
+            isLoading={rescueQuery.isLoading}
+            error={rescueQuery.error}
+            onRetry={() => void rescueQuery.refetch()}
+            isPendingIntelligence={isDemoMode}
+            pendingText="Not available in demo mode"
+            value={rescue ? `${urgentActions} urgent` : 'Not enough data'}
+            sublabel={rescue ? `${rescue.counts.total} suggested actions in total` : undefined}
+            href="/intelligence/cashflow-rescue"
+          />
+          <MetricCard
             label={t('nav.creditPassport')}
             icon={<CreditCard className="h-4 w-4" />}
             tone={health ? 'brand' : 'neutral'}
             isLoading={healthQuery.isLoading}
             value={!health ? 'N/A' : health.status === 'READY' ? 'Ready' : 'Needs data'}
             sublabel="Profile and evidence. Not a credit rating"
-            href="/intelligence/credit-passport"
+            href="/credit-passport"
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <ChartCard
-            title={t('dashboard.charts.cashBalanceTitle')}
-            subtitle={t('dashboard.charts.cashBalanceSub')}
-            isEmpty
-            emptyTitle="Opening balance required"
-            emptyBody="Cash balance trend renders once bank opening balance & cash ledger API are connected."
-            heightClass="h-56"
-          >
-            <CashBalanceTrendChart data={[]} currency={currency} />
-          </ChartCard>
-
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ChartCard
             title={t('dashboard.charts.healthBreakdownTitle')}
             subtitle={t('dashboard.charts.healthBreakdownSub')}
@@ -682,12 +709,15 @@ export function DashboardPage() {
           <ChartCard
             title={t('dashboard.charts.forecastScenarioTitle')}
             subtitle={t('dashboard.charts.forecastScenarioSub')}
-            isEmpty
-            emptyTitle="Shown on the Digital Twin page"
-            emptyBody="Open Digital Twin in the menu to compare a scenario with the baseline forecast."
+            isLoading={forecastQuery.isLoading}
+            error={forecastQuery.error}
+            onRetry={() => void forecastQuery.refetch()}
+            isEmpty={forecastMonths.length === 0}
+            emptyTitle="Forecast not available"
+            emptyBody="The forecast needs 6 months of transactions in a row."
             heightClass="h-56"
           >
-            <ForecastScenarioChart data={[]} currency={currency} />
+            <RevenueVsExpensesChart data={forecastMonths} currency={currency} />
           </ChartCard>
         </div>
       </section>

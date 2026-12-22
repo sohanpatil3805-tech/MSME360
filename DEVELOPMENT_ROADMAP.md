@@ -1,5 +1,7 @@
 # MSME360 — Development Roadmap & Risk Register
 
+> This is the plan from the start of the project. Phases were renumbered later. [README.md](./README.md) says what is built. OCR and the lender dashboard are not built.
+>
 > **Phase 1 deliverable** · Modular delivery across **8 gated phases** covering all 20 planned product modules.
 > Every phase must meet its **exit criteria** (automated tests, tenant isolation checks, zero fake data) before the next phase begins.
 

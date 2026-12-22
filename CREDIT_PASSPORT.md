@@ -115,7 +115,7 @@ The "Print or save as PDF" button opens the browser's print window. Choosing "Sa
 - Expenses include loan repayments, but the Phase 18 margin leaves them out. The page says so.
 - Older passports are not kept.
 - Section titles are translated to Hindi and Marathi. The explanations are in English.
-- The seeded demo businesses all spend more than they earn, so their passports show "At risk".
+- Four of the five demo businesses spend more than they earn, so their passports show "At risk". Ratnagiri Harvest Foods shows "Healthy".
 
 ## 10. Tests
 

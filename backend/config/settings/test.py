@@ -24,4 +24,6 @@ else:
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.MD5PasswordHasher",
 ]
+# tests log in many times from the same address
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {"auth": None}  # noqa: F405
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

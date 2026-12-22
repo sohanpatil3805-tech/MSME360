@@ -53,6 +53,16 @@ Copy the appropriate `.env.example` templates before running services locally:
 | `DEFAULT_LANGUAGE` | No | `en` | Default locale (`en`, `mr`, `hi`). |
 | `TIME_ZONE` | No | `Asia/Kolkata` | Server/business timezone. |
 
+### Login Limit, Docs and Demo Account
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `AUTH_THROTTLE_RATE` | No | `20/min` | Login and register tries for each client address. |
+| `NUM_PROXIES` | No | `1` in production | Proxies in front of the app. |
+| `API_DOCS_ENABLED` | No | on in development, off in production | Swagger and Redoc pages. |
+| `DEMO_OWNER_PASSWORD` | No | none | Password of the demo owner, read when the account is created. |
+
+In production `CORS_ALLOWED_ORIGINS` and `ALLOWED_HOSTS` have no default and `SECRET_KEY` needs 50 characters.
+
 ### Email
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |

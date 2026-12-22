@@ -24,7 +24,7 @@
     "cashflowRescue": "Cashflow Rescue",
     "stressRadar": "Business Stress Radar",
     "digitalTwin": "Digital Twin",
-    "lenderInvestigation": "Lender Investigation",
+    "growthAdvisor": "Growth Advisor",
     "transactions": "Transactions",
     "invoices": "Invoices",
     "counterparties": "Customers & Suppliers",
@@ -131,8 +131,7 @@
       "availableCash": "Available Cash Balance",
       "workingCapital": "Working Capital Req.",
       "healthScore": "Financial Health Score",
-      "pendingIntelligence": "Awaiting Phase 4–6 Intelligence API",
-      "pendingCashAssumptions": "Requires opening balance & bank feed"
+      "pendingCashAssumptions": "Not recorded"
     },
     "charts": {
       "revVsExpTitle": "Revenue vs. Expenses",
@@ -151,15 +150,15 @@
       "cashBalanceSub": "Historical balance trend (requires verified opening balance)",
       "healthBreakdownTitle": "Financial Health Breakdown",
       "healthBreakdownSub": "Score of each component out of 100",
-      "forecastScenarioTitle": "Forecast & Scenario Comparison",
-      "forecastScenarioSub": "Reserved for Phase 4–7 forecasting and Digital Twin scenarios"
+      "forecastScenarioTitle": "Forecast for the Next 3 Months",
+      "forecastScenarioSub": "Expected revenue and expenses if nothing changes"
     },
     "panels": {
       "businessOverview": "Business Overview",
       "cashSummary": "Cash-Flow Summary",
       "recentActivity": "Recent Financial Activity",
       "alertsActions": "Alerts & Recommended Actions",
-      "healthCreditPreview": "Health & Credit-Readiness Preview"
+      "healthCreditPreview": "Health, Stress and Next Steps"
     }
   },
   "records": {
@@ -230,7 +229,6 @@
     "status": "Status",
     "viewDetails": "Details",
     "close": "Close",
-    "pendingPhase": "Pending Backend Phase 4+",
     "selectBusinessFirst": "Select or create a business profile first to view these records."
   },
   "validation": {

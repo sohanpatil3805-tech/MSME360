@@ -652,5 +652,5 @@ class DemoBusinessTests(APITestCase):
                 get_receivables_summary(business, day)["overdue_amount"],
             )
             scores[business.business_code] = stress["overall_score"]
-        self.assertEqual(len(scores), 4)
+        self.assertEqual(len(scores), 5)
         self.assertEqual(max(scores, key=scores.get), "DEMO-STR-001")

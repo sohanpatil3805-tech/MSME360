@@ -24,7 +24,7 @@
     "cashflowRescue": "कॅशफ्लो रेस्क्यू",
     "stressRadar": "व्यवसाय ताण रडार",
     "digitalTwin": "डिजिटल ट्विन",
-    "lenderInvestigation": "कर्जदाता तपासणी",
+    "growthAdvisor": "वाढ सल्लागार",
     "transactions": "व्यवहार",
     "invoices": "पावत्या (Invoices)",
     "counterparties": "ग्राहक व पुरवठादार",
@@ -131,8 +131,7 @@
       "availableCash": "उपलब्ध रोख शिल्लक",
       "workingCapital": "खेळत्या भांडवलाची गरज",
       "healthScore": "आर्थिक आरोग्य गुण",
-      "pendingIntelligence": "टप्पा ४–६ API ची प्रतीक्षा",
-      "pendingCashAssumptions": "प्रारंभिक शिल्लक आवश्यक"
+      "pendingCashAssumptions": "नोंद नाही"
     },
     "charts": {
       "revVsExpTitle": "महसूल विरुद्ध खर्च",
@@ -151,15 +150,15 @@
       "cashBalanceSub": "सत्यापित प्रारंभिक शिल्लक आवश्यक",
       "healthBreakdownTitle": "आर्थिक आरोग्य विभागणी",
       "healthBreakdownSub": "प्रत्येक घटकाचे गुण, 100 पैकी",
-      "forecastScenarioTitle": "अंदाज आणि परिदृश्य तुलना",
-      "forecastScenarioSub": "टप्पा ४–७ मध्ये सक्रिय होईल"
+      "forecastScenarioTitle": "पुढील 3 महिन्यांचा अंदाज",
+      "forecastScenarioSub": "अपेक्षित महसूल आणि खर्च"
     },
     "panels": {
       "businessOverview": "व्यवसाय आढावा",
       "cashSummary": "रोख प्रवाह सारांश",
       "recentActivity": "अलीकडील आर्थिक व्यवहार",
       "alertsActions": "सूचना आणि शिफारस केलेली पावले",
-      "healthCreditPreview": "आर्थिक आरोग्य व पत सज्जता पूर्वावलोकन"
+      "healthCreditPreview": "आरोग्य, ताण आणि पुढील पावले"
     }
   },
   "records": {
@@ -230,7 +229,6 @@
     "status": "स्थिती",
     "viewDetails": "तपशील",
     "close": "बंद करा",
-    "pendingPhase": "टप्पा ४+ मध्ये उपलब्ध",
     "selectBusinessFirst": "हे पाहण्यासाठी कृपया प्रथम व्यवसाय निवडा किंवा तयार करा."
   },
   "validation": {

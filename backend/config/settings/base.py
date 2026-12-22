@@ -145,6 +145,9 @@ SERVICE_NAME = os.getenv("SERVICE_NAME", "msme360-backend")
 API_VERSION = os.getenv("API_VERSION", "v1")
 DJANGO_ENV = os.getenv("DJANGO_ENV", "development").strip().lower()
 
+# Swagger and Redoc pages (off by default in production.py)
+API_DOCS_ENABLED = env_bool("API_DOCS_ENABLED", True)
+
 # Security (overridden strictly in production.py)
 SECRET_KEY = os.getenv("SECRET_KEY", "")
 DEBUG = False
@@ -294,8 +297,11 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.StandardPageNumberPagination",
     "PAGE_SIZE": 25,
+    # login and register, counted per client address
+    "DEFAULT_THROTTLE_RATES": {"auth": os.getenv("AUTH_THROTTLE_RATE", "20/min")},
     "COERCE_DECIMAL_TO_STRING": True,
-    "DATETIME_FORMAT": "%Y-%m-%dT%H:%M:%SZ",
+    # keeps the real offset, a fixed "Z" would label India time as UTC
+    "DATETIME_FORMAT": "iso-8601",
 }
 
 SIMPLE_JWT = {

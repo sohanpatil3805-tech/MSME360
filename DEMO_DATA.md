@@ -13,6 +13,23 @@
 | `retail` | Kaveri Mart Retail (Demo) | `DEMO-RTL-001` | Sole Proprietorship / Retail Trade | Nashik, Maharashtra | High-frequency retail/institutional sales, fast inventory turnover |
 | `services` | Sahyadri Cloud Advisory (Demo) | `DEMO-SRV-001` | LLP / Tech & IT | Bengaluru, Karnataka | Recurring retainer clients, high payroll, delayed receivables |
 | `stressed` | Vidarbha Looms & Textiles (Demo) | `DEMO-STR-001` | Partnership / Textiles | Nagpur, Maharashtra | Declining revenue, overdue invoices, high payables, overdue loans |
+| `growing` | Ratnagiri Harvest Foods (Demo) | `DEMO-GRW-001` | Private Limited / Agri & Food | Ratnagiri, Maharashtra | Growing sales in three streams, customers mostly pay, two well covered loans |
+
+---
+
+### Results on 22 December 2026 (seed 42)
+
+| Use it to show | Business | Health | Stress |
+| --- | --- | --- | --- |
+| Healthy and growing | Ratnagiri Harvest Foods | 83.0 Healthy | 12.0 Low |
+| Moderate stress, late customers | Sahyadri Cloud Advisory | 35.0 At risk | 43.5 Moderate |
+| High unpaid invoices | Deccan Precision Works | 33.7 At risk | 65.2 High |
+| Costs far above sales | Kaveri Mart Retail | 28.4 At risk | 67.9 High |
+| Falling sales and overdue loans | Vidarbha Looms & Textiles | 17.0 At risk | 71.7 High |
+
+The scores change on later days, because the open invoices get older. To get these numbers again, seed with `--reference-date 2026-12-22` and open the app on that date. For a demo on another day, leave the option out and read the new scores from the screen.
+
+To start again, run `python manage.py seed_demo_data --all --reset`. It only deletes businesses with a `DEMO-` code.
 
 ---
 
@@ -21,7 +38,7 @@
 Run from `backend/`:
 
 ```bash
-# Seed all 4 fictional scenarios (default seed=42)
+# Seed all 5 fictional scenarios (default seed=42)
 python manage.py seed_demo_data --all
 
 # Seed specific scenarios
@@ -35,8 +52,8 @@ python manage.py seed_demo_data --scenario retail --reset
 ```
 
 ### Command Options
-- `--scenario {manufacturing,retail,services,stressed}` — Select one or more scenarios (repeatable).
-- `--all` — Seed all four scenarios (default when no `--scenario` is passed).
+- `--scenario {manufacturing,retail,services,stressed,growing}` — Select one or more scenarios (repeatable).
+- `--all` — Seed all five scenarios (default when no `--scenario` is passed).
 - `--reset` — Deletes and recreates **only** matching `DEMO-*` businesses. Never deletes real user businesses and is **blocked in production**.
 - `--seed <int>` — Deterministic PRNG seed (default: `42`).
 - `--reference-date YYYY-MM-DD` — Optional anchor date for reproducible 12-month history windows.
@@ -60,10 +77,10 @@ python manage.py seed_demo_data --scenario retail --reset
 
 Each scenario creates 12 months of interconnected records reusing existing MSME360 models (`Business`, `BusinessMembership`, `FinancialDataSource`, `Customer`, `Supplier`, `Invoice`, `InvoicePayment`, `FinancialTransaction`, `InventoryItem`, `InventoryMovement`, `LoanLiability`, `Notification`):
 
-- **Customers:** 10–14 per business (48 total across all 4 scenarios)
-- **Suppliers:** 8–10 per business (38 total)
-- **Transactions:** ~120–160+ per business (payroll, rent, utilities, operating expenses, sales receipts, supplier payments, loan EMIs)
-- **Invoices:** 32–46 customer invoices & 16–22 supplier invoices per business
+- **Customers:** 10–14 per business (60 total across all 5 scenarios)
+- **Suppliers:** 8–10 per business (46 total)
+- **Transactions:** 130 to 225 per business (payroll, rent, utilities, operating expenses, sales receipts, supplier payments, loan EMIs)
+- **Invoices:** 32 to 72 customer invoices & 16 to 36 supplier invoices per business
 - **Inventory:** 15–20 SKUs per business with chronological `PURCHASE`/`SALE` movements
 - **Loans:** 2–4 liabilities per business with linked monthly `LOAN_REPAYMENT` transactions
 
@@ -79,7 +96,6 @@ Each scenario creates 12 months of interconnected records reusing existing MSME3
 
 ## 5. Known Limitations
 
-- **Dashboard 100-record window:** Phase 11's client-side dashboard fetches `page_size=100` for transactions and invoices. With 120–170+ transactions per business, dashboard KPIs reflect the latest 100 loaded rows until server-side aggregate endpoints (`/dashboard/summary/`) are implemented.
 - **No fabricated intelligence outputs:** Opening bank balance remains intentionally empty/pending. Financial health scores and the credit passport are worked out from the seeded records, not seeded.
 - **Re-seeding with `--reset`:** Uses `Business.business_code.startswith("DEMO-")` as a hard safety guard before deleting any records.
 

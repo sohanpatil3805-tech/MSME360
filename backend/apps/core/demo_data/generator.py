@@ -512,6 +512,10 @@ def _seed_single_scenario(
     # 3. Generate customer invoices with mathematically consistent taxes, payments & linked credits
     for idx in range(1, spec.customer_invoice_count + 1):
         customer = customers[(idx - 1) % len(customers)]
+        sales_category = "SALES_REVENUE"
+        if spec.revenue_categories:
+            position = (idx - 1) % len(customers)
+            sales_category = spec.revenue_categories[position % len(spec.revenue_categories)]
         # Chronological distribution across 12 months
         month_idx = min(11, int(((idx - 1) / max(1, spec.customer_invoice_count)) * 12))
         month_date = _shift_months(window_start, month_idx)
@@ -566,7 +570,7 @@ def _seed_single_scenario(
             tx = next_tx(
                 tx_date=pay_date,
                 tx_type=TransactionType.SALES,
-                category="SALES_REVENUE",
+                category=sales_category,
                 amount=total_amount,
                 direction=TransactionDirection.CREDIT,
                 description=f"Receipt for customer invoice {invoice.invoice_number}",
@@ -595,7 +599,7 @@ def _seed_single_scenario(
             tx = next_tx(
                 tx_date=pay_date,
                 tx_type=TransactionType.SALES,
-                category="SALES_REVENUE",
+                category=sales_category,
                 amount=paid_amt,
                 direction=TransactionDirection.CREDIT,
                 description=f"Partial receipt for customer invoice {invoice.invoice_number}",
@@ -651,9 +655,10 @@ def _seed_single_scenario(
             else:
                 payment_status = InvoicePaymentStatus.UNPAID
         else:
-            if roll < 0.65:
+            paid_share, part_paid_share = spec.supplier_paid_split
+            if roll < paid_share:
                 payment_status = InvoicePaymentStatus.PAID
-            elif roll < 0.80:
+            elif roll < part_paid_share:
                 payment_status = InvoicePaymentStatus.PARTIALLY_PAID
             elif due_date < reference_date:
                 payment_status = InvoicePaymentStatus.OVERDUE

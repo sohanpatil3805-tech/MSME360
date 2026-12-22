@@ -99,7 +99,7 @@ export function MetricCard({
           </div>
         ) : isPendingIntelligence ? (
           <div className="space-y-1.5">
-            <StatusBadge tone="neutral">{pendingText || 'Awaiting Backend API'}</StatusBadge>
+            <StatusBadge tone="neutral">{pendingText || 'Not available'}</StatusBadge>
             {sublabel && <p className="text-[11px] leading-snug text-ink-subtle">{sublabel}</p>}
           </div>
         ) : (

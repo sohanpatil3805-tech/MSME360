@@ -11,13 +11,12 @@ import {
   LayoutDashboard,
   LifeBuoy,
   Radar,
-  SearchCheck,
   Settings,
   ShieldCheck,
+  Sprout,
   TrendingUp,
   Truck,
   UserCheck,
-  Users,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -58,7 +57,7 @@ export const ROUTES = {
   INTELLIGENCE_CASHFLOW_RESCUE: '/intelligence/cashflow-rescue',
   INTELLIGENCE_STRESS_RADAR: '/intelligence/stress-radar',
   INTELLIGENCE_DIGITAL_TWIN: '/intelligence/digital-twin',
-  INTELLIGENCE_LENDER_INVESTIGATION: '/intelligence/lender-investigation',
+  INTELLIGENCE_GROWTH_ADVISOR: '/intelligence/growth-advisor',
 
   // Account routes
   NOTIFICATIONS: '/notifications',
@@ -105,7 +104,7 @@ export const ROUTE_META: RouteMetadata[] = [
   { path: ROUTES.INTELLIGENCE_CASHFLOW_RESCUE, labelKey: 'nav.cashflowRescue', fallbackLabel: 'Cashflow Rescue', access: 'protected', parentPath: ROUTES.DASHBOARD },
   { path: ROUTES.INTELLIGENCE_STRESS_RADAR, labelKey: 'nav.stressRadar', fallbackLabel: 'Business Stress Radar', access: 'protected', parentPath: ROUTES.DASHBOARD },
   { path: ROUTES.INTELLIGENCE_DIGITAL_TWIN, labelKey: 'nav.digitalTwin', fallbackLabel: 'Digital Twin', access: 'protected', parentPath: ROUTES.DASHBOARD },
-  { path: ROUTES.INTELLIGENCE_LENDER_INVESTIGATION, labelKey: 'nav.lenderInvestigation', fallbackLabel: 'Lender Investigation', access: 'protected', parentPath: ROUTES.DASHBOARD },
+  { path: ROUTES.INTELLIGENCE_GROWTH_ADVISOR, labelKey: 'nav.growthAdvisor', fallbackLabel: 'Growth Advisor', access: 'protected', parentPath: ROUTES.DASHBOARD },
 
   { path: ROUTES.NOTIFICATIONS, labelKey: 'nav.notifications', fallbackLabel: 'Notifications', access: 'protected', parentPath: ROUTES.DASHBOARD },
   { path: ROUTES.SETTINGS, labelKey: 'nav.settings', fallbackLabel: 'Settings', access: 'protected', parentPath: ROUTES.DASHBOARD },
@@ -190,7 +189,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: ROUTES.INVOICES, labelKey: 'nav.invoices', icon: FileText },
       { to: ROUTES.CUSTOMERS, labelKey: 'nav.customers', icon: UserCheck },
       { to: ROUTES.SUPPLIERS, labelKey: 'nav.suppliers', icon: Truck },
-      { to: ROUTES.COUNTERPARTIES, labelKey: 'nav.counterparties', icon: Users },
       { to: ROUTES.INVENTORY, labelKey: 'nav.inventory', icon: Boxes },
       { to: ROUTES.LOANS, labelKey: 'nav.loans', icon: Landmark },
       { to: ROUTES.DATA_SOURCES, labelKey: 'nav.dataSources', icon: Database },
@@ -223,7 +221,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: ROUTES.INTELLIGENCE_CASHFLOW_RESCUE, labelKey: 'nav.cashflowRescue', icon: LifeBuoy },
       { to: ROUTES.INTELLIGENCE_STRESS_RADAR, labelKey: 'nav.stressRadar', icon: Radar },
       { to: ROUTES.INTELLIGENCE_DIGITAL_TWIN, labelKey: 'nav.digitalTwin', icon: Cpu },
-      { to: ROUTES.INTELLIGENCE_LENDER_INVESTIGATION, labelKey: 'nav.lenderInvestigation', icon: SearchCheck, comingSoon: true },
+      { to: ROUTES.INTELLIGENCE_GROWTH_ADVISOR, labelKey: 'nav.growthAdvisor', icon: Sprout },
     ],
   },
   {

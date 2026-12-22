@@ -11,7 +11,7 @@ from apps.core.demo_data.generator import DEFAULT_DEMO_OWNER_EMAIL
 class Command(BaseCommand):
     help = (
         "Generate deterministic, fictional MSME demo business scenarios "
-        "(manufacturing, retail, services, stressed). Safe to re-run without duplicates."
+        "(manufacturing, retail, services, stressed, growing). Safe to re-run without duplicates."
     )
 
     def add_arguments(self, parser):
@@ -25,7 +25,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--all",
             action="store_true",
-            help="Seed all four fictional MSME demo scenarios.",
+            help="Seed all five fictional MSME demo scenarios.",
         )
         parser.add_argument(
             "--reset",

@@ -24,7 +24,7 @@
     "cashflowRescue": "कैशफ़्लो रेस्क्यू",
     "stressRadar": "व्यवसाय तनाव रडार",
     "digitalTwin": "डिजिटल ट्विन",
-    "lenderInvestigation": "ऋणदाता जांच",
+    "growthAdvisor": "वृद्धि सलाहकार",
     "transactions": "लेन-देन",
     "invoices": "चालान (Invoices)",
     "counterparties": "ग्राहक और आपूर्तिकर्ता",
@@ -131,8 +131,7 @@
       "availableCash": "उपलब्ध नकदी शेष",
       "workingCapital": "कार्यशील पूंजी आवश्यकता",
       "healthScore": "वित्तीय स्वास्थ्य स्कोर",
-      "pendingIntelligence": "चरण 4–6 API की प्रतीक्षा",
-      "pendingCashAssumptions": "प्रारंभिक शेष आवश्यक"
+      "pendingCashAssumptions": "दर्ज नहीं"
     },
     "charts": {
       "revVsExpTitle": "राजस्व बनाम व्यय",
@@ -151,15 +150,15 @@
       "cashBalanceSub": "सत्यापित प्रारंभिक शेष आवश्यक",
       "healthBreakdownTitle": "वित्तीय स्वास्थ्य विवरण",
       "healthBreakdownSub": "प्रत्येक घटक का स्कोर, 100 में से",
-      "forecastScenarioTitle": "पूर्वानुमान और परिदृश्य तुलना",
-      "forecastScenarioSub": "चरण 4–7 में सक्रिय होगा"
+      "forecastScenarioTitle": "अगले 3 महीनों का पूर्वानुमान",
+      "forecastScenarioSub": "अनुमानित राजस्व और व्यय"
     },
     "panels": {
       "businessOverview": "व्यवसाय अवलोकन",
       "cashSummary": "नकदी प्रवाह सारांश",
       "recentActivity": "हाल की वित्तीय गतिविधि",
       "alertsActions": "अलर्ट और अनुशंसित कार्रवाई",
-      "healthCreditPreview": "स्वास्थ्य और क्रेडिट तत्परता पूर्वावलोकन"
+      "healthCreditPreview": "स्वास्थ्य, तनाव और अगले कदम"
     }
   },
   "records": {
@@ -230,7 +229,6 @@
     "status": "स्थिति",
     "viewDetails": "विवरण",
     "close": "बंद करें",
-    "pendingPhase": "चरण 4+ में उपलब्ध",
     "selectBusinessFirst": "यह देखने के लिए कृपया पहले कोई व्यवसाय चुनें या बनाएं।"
   },
   "validation": {

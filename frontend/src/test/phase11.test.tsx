@@ -154,7 +154,7 @@ describe('Phase 11: Dashboard integration & visual polish', () => {
     expect(within(kpiSection).getByText('₹19,20,000.00')).toBeInTheDocument();
     expect(within(kpiSection).getByText('₹8,35,000.00')).toBeInTheDocument();
     expect(within(kpiSection).getByText('₹9,05,000.00')).toBeInTheDocument();
-    expect(within(kpiSection).getByText('Requires opening balance & bank feed')).toBeInTheDocument();
+    expect(within(kpiSection).getByText('Not recorded')).toBeInTheDocument();
 
     // Business Overview card
     expect(screen.getByText('Business Overview')).toBeInTheDocument();
