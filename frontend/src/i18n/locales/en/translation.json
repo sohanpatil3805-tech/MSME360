@@ -225,5 +225,26 @@
     "close": "Close",
     "pendingPhase": "Pending Backend Phase 4+",
     "selectBusinessFirst": "Select or create a business profile first to view these records."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "email": "Enter a valid email address.",
+    "phone": "Enter a valid phone number.",
+    "indianMobile": "Enter a valid 10-digit Indian mobile number.",
+    "minLength": "Must be at least {{min}} characters.",
+    "maxLength": "Must be at most {{max}} characters.",
+    "passwordMin": "Password must be at least {{min}} characters.",
+    "passwordMismatch": "Passwords do not match.",
+    "invalidNumber": "Enter a valid number.",
+    "positiveNumber": "Must be greater than zero.",
+    "invalidDate": "Enter a valid date (YYYY-MM-DD)."
+  },
+  "forms": {
+    "requiredIndicator": "required",
+    "errorSummaryTitle": "Please fix the following errors:",
+    "submitFailed": "Submission failed. Please review the form and try again.",
+    "submitSuccess": "Saved successfully.",
+    "submitting": "Submitting…",
+    "reset": "Reset"
   }
 }

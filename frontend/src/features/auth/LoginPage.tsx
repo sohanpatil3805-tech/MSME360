@@ -1,16 +1,23 @@
-import { useState, type FormEvent } from 'react';
-import { Activity, Eye, EyeOff, FlaskConical, Globe } from 'lucide-react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMemo, useState } from 'react';
+import { Activity, FlaskConical, Globe } from 'lucide-react';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { NormalizedApiError } from '../../api/types';
+import {
+  FormActions,
+  FormInput,
+  FormPasswordInput,
+} from '../../components/forms';
 import { useInsidePublicLayout } from '../../components/layout/PublicLayout';
 import { Button } from '../../components/ui/Button';
 import { Card, CardBody } from '../../components/ui/Card';
 import { ErrorState } from '../../components/ui/ErrorState';
-import { FormField, INPUT_CLASSES } from '../../components/ui/FormField';
 import { useAuth } from '../../hooks/useAuth';
 import { useLanguageControl } from '../../hooks/useLanguageSync';
 import { LANGUAGE_OPTIONS } from '../../i18n';
+import { createLoginSchema, type LoginFormValues } from '../../lib/validation';
 import type { SupportedLanguage } from '../../types/api';
 
 export function LoginPage() {
@@ -28,12 +35,23 @@ export function LoginPage() {
   } = useAuth();
   const { currentLanguage, setLanguage } = useLanguageControl();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [apiError, setApiError] = useState<Error | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const schema = useMemo(() => {
+    void currentLanguage;
+    return createLoginSchema();
+  }, [currentLanguage]);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
 
   const redirectTo = (location.state as { from?: string } | null)?.from || '/';
 
@@ -41,29 +59,19 @@ export function LoginPage() {
     return <Navigate to={redirectTo} replace />;
   }
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const onSubmit = async (values: LoginFormValues) => {
     clearSessionMessage();
     setApiError(null);
 
-    const errors: { email?: string; password?: string } = {};
-    if (!email.trim() || !email.includes('@')) {
-      errors.email = t('auth.validation.emailRequired');
-    }
-    if (!password) {
-      errors.password = t('auth.validation.passwordRequired');
-    }
-    setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) return;
-
-    setIsSubmitting(true);
     try {
-      await login({ email: email.trim(), password });
+      await login({ email: values.email.trim(), password: values.password });
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setApiError(err instanceof Error ? err : new NormalizedApiError({ message: 'Login failed', code: 'LOGIN_ERROR' }));
-    } finally {
-      setIsSubmitting(false);
+      setApiError(
+        err instanceof Error
+          ? err
+          : new NormalizedApiError({ message: 'Login failed', code: 'LOGIN_ERROR' }),
+      );
     }
   };
 
@@ -96,59 +104,34 @@ export function LoginPage() {
 
             {apiError && <ErrorState error={apiError} />}
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              <FormField
+            <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+              <FormInput
                 id="login-email"
+                type="email"
+                autoComplete="email"
                 label={t('auth.email')}
                 required
-                error={fieldErrors.email}
-              >
-                <input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={INPUT_CLASSES}
-                  placeholder="owner@company.in"
-                />
-              </FormField>
+                placeholder="owner@company.in"
+                error={errors.email?.message}
+                {...register('email')}
+              />
 
-              <FormField
+              <FormPasswordInput
                 id="login-password"
+                autoComplete="current-password"
                 label={t('auth.password')}
                 required
-                error={fieldErrors.password}
-              >
-                <div className="relative">
-                  <input
-                    id="login-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className={`${INPUT_CLASSES} pr-16`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                    className="absolute inset-y-0 right-2 inline-flex items-center gap-1 px-2 text-xs font-medium text-ink-subtle hover:text-ink"
-                  >
-                    {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                    <span>{showPassword ? t('auth.hidePassword') : t('auth.showPassword')}</span>
-                  </button>
-                </div>
-              </FormField>
+                error={errors.password?.message}
+                {...register('password')}
+              />
 
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={isSubmitting}
-                className="w-full"
-              >
-                {isSubmitting ? t('auth.signingIn') : t('auth.signIn')}
-              </Button>
+              <FormActions
+                align="full"
+                submitLabel={t('auth.signIn')}
+                submittingLabel={t('auth.signingIn')}
+                isSubmitting={isSubmitting}
+                className="pt-0"
+              />
             </form>
 
             {demoModeAvailable && (

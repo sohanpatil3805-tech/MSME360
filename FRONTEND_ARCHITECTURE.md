@@ -118,3 +118,93 @@ frontend/src/
    4. Lazy-import the page component in `src/app/router.tsx` and register it under `appRoutes` wrapped with `withSuspense(...)`.
 5. **SPA fallback requirement**:
    - Because `createBrowserRouter` uses HTML5 History (`pushState`) URLs, production web servers (Nginx, Caddy, CloudFront, Vercel, Netlify, or Django static serving) must rewrite non-asset `GET` requests to `/index.html` (HTTP 200) so refreshing nested routes like `/dashboard` or `/credit-passport` loads the SPA rather than a server 404.
+
+---
+
+## 7. Reusable Form & Validation System (Phase 5)
+
+1. **Form Component Architecture (`src/components/forms/`)**:
+   - **Basic fields** (`forwardRef`-compatible for React Hook Form `register(...)`): `FormInput`, `FormTextarea`, `FormSelect`, `FormCheckbox`, `FormRadioGroup`, `FormDatePicker`, `FormPasswordInput`, `FormNumberInput`.
+   - **Structural components**: `FormField`, `FormLabel`, `FormDescription`, `FormError`, `FormSection`, `FormGroup`, `FormActions`.
+   - **Feedback components**: `FormSuccessMessage`, `FormErrorSummary`, `FormLoadingState`.
+   - Every field wires `aria-invalid` and `aria-describedby` (`<id>-description` / `<id>-error`), uses semantic `<label htmlFor>` / `<fieldset>` elements, and renders icon + text errors (`role="alert"`).
+   - `src/components/ui/FormField.tsx` is preserved for backward compatibility with existing Phase 3 modals.
+
+2. **Validation Architecture (`src/lib/validation/`)**:
+   - `patterns.ts`: Shared regex patterns (`INDIAN_MOBILE_REGEX`, `INTERNATIONAL_PHONE_REGEX`, `ISO_DATE_REGEX`).
+   - `messages.ts`: `validationMessages` resolving translated strings from `i18n` (`validation.*` keys in `en`, `mr`, `hi`).
+   - `helpers.ts`: Composable Zod builders (`requiredString`, `optionalString`, `minLengthString`, `maxLengthString`, `emailField`, `passwordField`, `numericField`, `positiveNumberField`, `dateField`, `phoneField`, `withPasswordConfirmation`).
+   - `authSchemas.ts`: `createLoginSchema()` and `createRegisterSchema()` with inferred TypeScript types (`LoginFormValues`, `RegisterFormValues`).
+
+3. **Creating a New Zod Schema & Form with React Hook Form**:
+```tsx
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import {
+  FormActions,
+  FormGroup,
+  FormInput,
+  FormNumberInput,
+  FormSection,
+} from '@/components/forms';
+import { emailField, positiveNumberField, requiredString } from '@/lib/validation';
+
+const exampleSchema = z.object({
+  contactName: requiredString(),
+  contactEmail: emailField(),
+  creditLimit: positiveNumberField(),
+});
+
+type ExampleFormValues = z.infer<typeof exampleSchema>;
+
+export function ExampleForm({ onSave }: { onSave: (data: ExampleFormValues) => Promise<void> }) {
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ExampleFormValues>({
+    resolver: zodResolver(exampleSchema),
+    defaultValues: { contactName: '', contactEmail: '', creditLimit: 0 },
+  });
+
+  return (
+    <form onSubmit={handleSubmit(onSave)} noValidate>
+      <FormSection title="Contact Details">
+        <FormGroup cols={2}>
+          <FormInput
+            label="Contact Name"
+            required
+            error={errors.contactName?.message}
+            {...register('contactName')}
+          />
+          <FormInput
+            type="email"
+            label="Email"
+            required
+            error={errors.contactEmail?.message}
+            {...register('contactEmail')}
+          />
+        </FormGroup>
+        <FormNumberInput
+          label="Credit Limit"
+          required
+          error={errors.creditLimit?.message}
+          {...register('creditLimit')}
+        />
+        <FormActions
+          submitLabel="Save"
+          isSubmitting={isSubmitting}
+          onReset={() => reset()}
+        />
+      </FormSection>
+    </form>
+  );
+}
+```
+
+4. **Adding Translated Validation Messages**:
+   - Add the message key under `validation.*` or `forms.*` in `src/i18n/locales/{en,mr,hi}/translation.json`.
+   - Expose a resolver in `src/lib/validation/messages.ts` via `i18n.t('validation.yourKey', { defaultValue: '...' })`.
+   - Build schemas inside a factory (e.g. `createMySchema()`) so active locale translations are picked up at validation time.
