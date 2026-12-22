@@ -29,6 +29,7 @@ export interface TransactionFilters {
   reconciliation_status?: ReconciliationStatus | '';
   date_from?: string;
   date_to?: string;
+  search?: string;
 }
 
 export interface TransactionCreatePayload {
@@ -85,6 +86,16 @@ export function updateTransaction(
   });
 }
 
+export function deleteTransaction(
+  businessId: string,
+  txId: string,
+): Promise<{ deleted: boolean; id: string }> {
+  return requestData<{ deleted: boolean; id: string }>({
+    method: 'DELETE',
+    url: API_ENDPOINTS.businesses.transactionDetail(businessId, txId),
+  });
+}
+
 export function listDataSources(
   businessId: string,
   params: { page?: number; page_size?: number; source_type?: DataSourceType | '' } = {},
@@ -120,7 +131,7 @@ export function createDataSource(
 
 export function listInventoryItems(
   businessId: string,
-  params: { page?: number; page_size?: number } = {},
+  params: { page?: number; page_size?: number; search?: string; low_stock?: boolean } = {},
   signal?: AbortSignal,
 ): Promise<PaginatedResult<InventoryItem>> {
   return requestPaginated<InventoryItem>({
@@ -148,6 +159,36 @@ export function createInventoryItem(
     method: 'POST',
     url: API_ENDPOINTS.businesses.inventory(businessId),
     data: payload,
+  });
+}
+
+export function updateInventoryItem(
+  businessId: string,
+  itemId: string,
+  payload: Partial<{
+    name: string;
+    sku: string;
+    unit_of_measurement: string;
+    unit_cost: string | null;
+    selling_price: string | null;
+    reorder_threshold: string | null;
+    is_active: boolean;
+  }>,
+): Promise<InventoryItem> {
+  return requestData<InventoryItem>({
+    method: 'PATCH',
+    url: API_ENDPOINTS.businesses.inventoryDetail(businessId, itemId),
+    data: payload,
+  });
+}
+
+export function deleteInventoryItem(
+  businessId: string,
+  itemId: string,
+): Promise<{ deleted: boolean; id: string }> {
+  return requestData<{ deleted: boolean; id: string }>({
+    method: 'DELETE',
+    url: API_ENDPOINTS.businesses.inventoryDetail(businessId, itemId),
   });
 }
 
@@ -200,7 +241,13 @@ export interface LoanWritePayload {
 
 export function listLoans(
   businessId: string,
-  params: { page?: number; page_size?: number } = {},
+  params: {
+    page?: number;
+    page_size?: number;
+    search?: string;
+    loan_status?: LoanStatus | '';
+    loan_type?: LoanType | '';
+  } = {},
   signal?: AbortSignal,
 ): Promise<PaginatedResult<LoanLiability>> {
   return requestPaginated<LoanLiability>({
@@ -231,5 +278,15 @@ export function updateLoan(
     method: 'PATCH',
     url: API_ENDPOINTS.businesses.loanDetail(businessId, loanId),
     data: payload,
+  });
+}
+
+export function deleteLoan(
+  businessId: string,
+  loanId: string,
+): Promise<{ deleted: boolean; id: string }> {
+  return requestData<{ deleted: boolean; id: string }>({
+    method: 'DELETE',
+    url: API_ENDPOINTS.businesses.loanDetail(businessId, loanId),
   });
 }

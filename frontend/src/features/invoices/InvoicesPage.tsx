@@ -1,8 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { CreditCard, FileText, Plus } from 'lucide-react';
+import { CreditCard, FileText, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { CurrencyDisplay } from '../../components/ui/CurrencyDisplay';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -10,7 +11,9 @@ import { FinancialTable, type FinancialColumn } from '../../components/ui/Financ
 import { FormField, INPUT_CLASSES } from '../../components/ui/FormField';
 import { Modal } from '../../components/ui/Modal';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { SearchInput } from '../../components/ui/SearchInput';
 import { StatusBadge, toneForStatus } from '../../components/ui/StatusBadge';
+import { SummaryStatStrip } from '../../components/ui/SummaryStatStrip';
 import { useBusiness } from '../../hooks/useBusiness';
 import {
   useBusinessMutations,
@@ -19,6 +22,7 @@ import {
   useSuppliersQuery,
 } from '../../hooks/useQueries';
 import type { Invoice, InvoicePaymentStatus, InvoiceType } from '../../types/api';
+import { formatCurrencyFull, parseDecimalDisplay } from '../../utils/currency';
 import { formatDate, formatEnumLabel, getTodayIsoDate } from '../../utils/format';
 
 export function InvoicesPage() {
@@ -36,6 +40,8 @@ export function InvoicesPage() {
   const [detailInvoice, setDetailInvoice] = useState<Invoice | null>(null);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null);
+  const [deleteError, setDeleteError] = useState<Error | null>(null);
 
   // Create invoice state
   const [invoiceNumber, setInvoiceNumber] = useState('');
@@ -62,10 +68,12 @@ export function InvoicesPage() {
     page_size: 25,
     invoice_type: typeFilter,
     payment_status: statusFilter,
+    customer: customerFilter || undefined,
+    search: searchTerm.trim() || undefined,
   });
   const custQuery = useCustomersQuery(selectedBusinessId);
   const suppQuery = useSuppliersQuery(selectedBusinessId);
-  const { createInvoice, updateInvoice, recordInvoicePayment } =
+  const { createInvoice, updateInvoice, deleteInvoice, recordInvoicePayment } =
     useBusinessMutations(selectedBusinessId);
 
   const customers = useMemo(() => custQuery.data ?? [], [custQuery.data]);
@@ -73,19 +81,34 @@ export function InvoicesPage() {
   const customerMap = useMemo(() => new Map(customers.map((c) => [c.id, c.name])), [customers]);
   const supplierMap = useMemo(() => new Map(suppliers.map((s) => [s.id, s.name])), [suppliers]);
 
-  const filteredRows = useMemo(() => {
-    const rows = invQuery.data?.items ?? [];
-    return rows.filter((inv) => {
-      if (customerFilter && inv.customer !== customerFilter) return false;
-      if (searchTerm.trim()) {
-        const q = searchTerm.trim().toLowerCase();
-        const cpName =
-          (inv.customer ? customerMap.get(inv.customer) : inv.supplier ? supplierMap.get(inv.supplier) : '') || '';
-        return inv.invoice_number.toLowerCase().includes(q) || cpName.toLowerCase().includes(q);
-      }
-      return true;
-    });
-  }, [customerFilter, customerMap, invQuery.data?.items, searchTerm, supplierMap]);
+  const filteredRows = useMemo(() => invQuery.data?.items ?? [], [invQuery.data?.items]);
+  const currency = selectedBusiness?.preferred_currency || 'INR';
+
+  const summaryStats = useMemo(() => {
+    let totalInvoiced = 0;
+    let totalPaid = 0;
+    let totalOutstanding = 0;
+    let overdueCount = 0;
+    for (const inv of filteredRows) {
+      totalInvoiced += parseDecimalDisplay(inv.total_amount);
+      totalPaid += parseDecimalDisplay(inv.amount_paid);
+      totalOutstanding += parseDecimalDisplay(inv.outstanding_amount);
+      if (inv.payment_status === 'OVERDUE') overdueCount += 1;
+    }
+    return { totalInvoiced, totalPaid, totalOutstanding, overdueCount };
+  }, [filteredRows]);
+
+  const handleConfirmDeleteInvoice = async () => {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    try {
+      await deleteInvoice.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+      setDetailInvoice(null);
+    } catch (err) {
+      setDeleteError(err as Error);
+    }
+  };
 
   if (!selectedBusinessId) {
     return (
@@ -241,14 +264,42 @@ export function InvoicesPage() {
         }
       />
 
+      <SummaryStatStrip
+        items={[
+          {
+            label: 'Page Total Invoiced',
+            value: formatCurrencyFull(summaryStats.totalInvoiced, currency),
+            sublabel: `${invQuery.data?.pagination?.count ?? filteredRows.length} matching invoices`,
+          },
+          {
+            label: 'Page Amount Paid',
+            value: formatCurrencyFull(summaryStats.totalPaid, currency),
+            tone: 'positive',
+          },
+          {
+            label: 'Page Outstanding Balance',
+            value: formatCurrencyFull(summaryStats.totalOutstanding, currency),
+            tone: summaryStats.totalOutstanding > 0 ? 'brand' : 'positive',
+          },
+          {
+            label: 'Overdue (This Page)',
+            value: summaryStats.overdueCount,
+            tone: summaryStats.overdueCount > 0 ? 'danger' : 'default',
+          },
+        ]}
+      />
+
+      {deleteError && <ErrorState error={deleteError} />}
+
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-3">
-        <input
-          type="search"
-          aria-label="Search invoices"
-          placeholder="Search invoice # or counterparty…"
+        <SearchInput
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className={INPUT_CLASSES}
+          onChange={(val) => {
+            setSearchTerm(val);
+            setPage(1);
+          }}
+          placeholder="Search invoice # or counterparty…"
+          ariaLabel="Search invoices"
         />
 
         <select
@@ -333,6 +384,12 @@ export function InvoicesPage() {
                 </div>
               </div>
               <div>
+                <div className="text-ink-subtle">Tax Included</div>
+                <div className="mt-0.5 font-medium text-ink">
+                  <CurrencyDisplay amount={detailInvoice.tax_amount} currency={detailInvoice.currency} />
+                </div>
+              </div>
+              <div>
                 <div className="text-ink-subtle">Amount Paid</div>
                 <div className="mt-0.5 font-semibold text-positive">
                   <CurrencyDisplay amount={detailInvoice.amount_paid} currency={detailInvoice.currency} />
@@ -345,6 +402,25 @@ export function InvoicesPage() {
                     amount={detailInvoice.outstanding_amount}
                     currency={detailInvoice.currency}
                   />
+                </div>
+              </div>
+              <div className="col-span-2">
+                <div className="text-ink-subtle">
+                  {detailInvoice.invoice_type === 'CUSTOMER_INVOICE' ? 'Customer' : 'Supplier'}
+                </div>
+                <div className="mt-0.5 font-medium text-ink">
+                  {detailInvoice.customer
+                    ? customerMap.get(detailInvoice.customer) || 'Customer'
+                    : detailInvoice.supplier
+                      ? supplierMap.get(detailInvoice.supplier) || 'Supplier'
+                      : 'Unassigned'}
+                </div>
+              </div>
+              <div>
+                <div className="text-ink-subtle">Issue / Due</div>
+                <div className="mt-0.5 text-ink">
+                  {formatDate(detailInvoice.issue_date, i18n.language)} →{' '}
+                  {formatDate(detailInvoice.due_date, i18n.language)}
                 </div>
               </div>
               <div>
@@ -386,33 +462,47 @@ export function InvoicesPage() {
               )}
             </div>
 
-            <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => {
-                  setEditDueDate(detailInvoice.due_date);
-                  setEditStatus(detailInvoice.payment_status);
-                  setEditNotes(detailInvoice.notes);
-                  setEditModalOpen(true);
+                  setDeleteError(null);
+                  setDeleteTarget(detailInvoice);
                 }}
+                className="text-danger hover:bg-danger-soft/50"
               >
-                {t('common.edit')}
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
               </Button>
-              {detailInvoice.payment_status !== 'PAID' &&
-                detailInvoice.payment_status !== 'CANCELLED' && (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => {
-                      setPayAmount(detailInvoice.outstanding_amount);
-                      setPaymentModalOpen(true);
-                    }}
-                  >
-                    <CreditCard className="h-3.5 w-3.5" />
-                    {t('records.invoices.recordPayment')}
-                  </Button>
-                )}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setEditDueDate(detailInvoice.due_date);
+                    setEditStatus(detailInvoice.payment_status);
+                    setEditNotes(detailInvoice.notes);
+                    setEditModalOpen(true);
+                  }}
+                >
+                  {t('common.edit')}
+                </Button>
+                {detailInvoice.payment_status !== 'PAID' &&
+                  detailInvoice.payment_status !== 'CANCELLED' && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setPayAmount(detailInvoice.outstanding_amount);
+                        setPaymentModalOpen(true);
+                      }}
+                    >
+                      <CreditCard className="h-3.5 w-3.5" />
+                      {t('records.invoices.recordPayment')}
+                    </Button>
+                  )}
+              </div>
             </div>
           </div>
         )}
@@ -652,6 +742,23 @@ export function InvoicesPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Invoice"
+        message={
+          deleteTarget
+            ? `Delete invoice ${deleteTarget.invoice_number}? Invoices with recorded payments cannot be deleted.`
+            : ''
+        }
+        confirmLabel="Delete"
+        onConfirm={() => void handleConfirmDeleteInvoice()}
+        onCancel={() => {
+          setDeleteTarget(null);
+          setDeleteError(null);
+        }}
+        isLoading={deleteInvoice.isPending}
+      />
     </div>
   );
 }

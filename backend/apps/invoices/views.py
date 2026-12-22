@@ -1,6 +1,7 @@
 """Customer, supplier, invoice, and invoice-payment endpoints."""
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Q
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics
 from rest_framework import status as http_status
@@ -38,7 +39,16 @@ class CustomerListCreateView(BusinessScopedViewMixin, generics.ListAPIView):
             required_grant_scope=AccessScope.INVOICES,
             allow_lender_read=True,
         )
-        return Customer.objects.filter(business=ctx.business)
+        qs = Customer.objects.filter(business=ctx.business)
+        search = (self.request.query_params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(
+                Q(name__icontains=search)
+                | Q(customer_identifier__icontains=search)
+                | Q(contact_email__icontains=search)
+                | Q(industry_or_category__icontains=search)
+            )
+        return qs
 
     @extend_schema(request=CustomerDetailSerializer, responses=CustomerDetailSerializer)
     def post(self, request, business_id):
@@ -90,6 +100,18 @@ class CustomerDetailView(BusinessScopedViewMixin, APIView):
         serializer.save()
         return success_response(request, data=serializer.data)
 
+    def delete(self, request, business_id, customer_id):
+        ctx = self.get_business_context(allowed_member_roles=self.MANAGEMENT_ROLES)
+        obj = self._get_object(ctx.business, customer_id)
+        if Invoice.objects.filter(business=ctx.business, customer=obj).exists():
+            raise DomainAPIError(
+                message="Cannot delete a customer with linked invoices.",
+                code="CONFLICT",
+                status_code=http_status.HTTP_409_CONFLICT,
+            )
+        obj.delete()
+        return success_response(request, data={"deleted": True, "id": str(customer_id)})
+
 
 class SupplierListCreateView(BusinessScopedViewMixin, generics.ListAPIView):
     permission_classes = [IsAuthenticated]
@@ -100,7 +122,16 @@ class SupplierListCreateView(BusinessScopedViewMixin, generics.ListAPIView):
             required_grant_scope=AccessScope.INVOICES,
             allow_lender_read=True,
         )
-        return Supplier.objects.filter(business=ctx.business)
+        qs = Supplier.objects.filter(business=ctx.business)
+        search = (self.request.query_params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(
+                Q(name__icontains=search)
+                | Q(supplier_identifier__icontains=search)
+                | Q(contact_email__icontains=search)
+                | Q(category__icontains=search)
+            )
+        return qs
 
     @extend_schema(request=SupplierDetailSerializer, responses=SupplierDetailSerializer)
     def post(self, request, business_id):
@@ -152,6 +183,18 @@ class SupplierDetailView(BusinessScopedViewMixin, APIView):
         serializer.save()
         return success_response(request, data=serializer.data)
 
+    def delete(self, request, business_id, supplier_id):
+        ctx = self.get_business_context(allowed_member_roles=self.MANAGEMENT_ROLES)
+        obj = self._get_object(ctx.business, supplier_id)
+        if Invoice.objects.filter(business=ctx.business, supplier=obj).exists():
+            raise DomainAPIError(
+                message="Cannot delete a supplier with linked invoices.",
+                code="CONFLICT",
+                status_code=http_status.HTTP_409_CONFLICT,
+            )
+        obj.delete()
+        return success_response(request, data={"deleted": True, "id": str(supplier_id)})
+
 
 class InvoiceListCreateView(BusinessScopedViewMixin, generics.ListAPIView):
     permission_classes = [IsAuthenticated]
@@ -168,6 +211,18 @@ class InvoiceListCreateView(BusinessScopedViewMixin, generics.ListAPIView):
             qs = qs.filter(invoice_type=params["invoice_type"])
         if params.get("payment_status"):
             qs = qs.filter(payment_status=params["payment_status"])
+        if params.get("customer"):
+            qs = qs.filter(customer_id=params["customer"])
+        if params.get("supplier"):
+            qs = qs.filter(supplier_id=params["supplier"])
+        search = (params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(
+                Q(invoice_number__icontains=search)
+                | Q(customer__name__icontains=search)
+                | Q(supplier__name__icontains=search)
+                | Q(notes__icontains=search)
+            )
         return qs
 
     @extend_schema(request=InvoiceSerializer, responses=InvoiceSerializer)
@@ -228,6 +283,18 @@ class InvoiceDetailView(BusinessScopedViewMixin, APIView):
                 details=exc.message_dict if hasattr(exc, "message_dict") else list(exc.messages),
             ) from exc
         return success_response(request, data=InvoiceSerializer(obj).data)
+
+    def delete(self, request, business_id, invoice_id):
+        ctx = self.get_business_context(allowed_member_roles=self.MANAGEMENT_ROLES)
+        obj = self._get_object(ctx.business, invoice_id)
+        if InvoicePayment.objects.filter(business=ctx.business, invoice=obj).exists():
+            raise DomainAPIError(
+                message="Cannot delete an invoice with recorded payments.",
+                code="CONFLICT",
+                status_code=http_status.HTTP_409_CONFLICT,
+            )
+        obj.delete()
+        return success_response(request, data={"deleted": True, "id": str(invoice_id)})
 
 
 class InvoicePaymentListCreateView(BusinessScopedViewMixin, generics.ListAPIView):

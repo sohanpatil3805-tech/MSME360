@@ -15,6 +15,9 @@ export interface InvoiceFilters {
   page_size?: number;
   invoice_type?: InvoiceType | '';
   payment_status?: InvoicePaymentStatus | '';
+  search?: string;
+  customer?: string;
+  supplier?: string;
 }
 
 export interface InvoiceCreatePayload {
@@ -64,6 +67,16 @@ export function updateInvoice(
     method: 'PATCH',
     url: API_ENDPOINTS.businesses.invoiceDetail(businessId, invoiceId),
     data: payload,
+  });
+}
+
+export function deleteInvoice(
+  businessId: string,
+  invoiceId: string,
+): Promise<{ deleted: boolean; id: string }> {
+  return requestData<{ deleted: boolean; id: string }>({
+    method: 'DELETE',
+    url: API_ENDPOINTS.businesses.invoiceDetail(businessId, invoiceId),
   });
 }
 
@@ -139,6 +152,16 @@ export function updateCustomer(
   });
 }
 
+export function deleteCustomer(
+  businessId: string,
+  customerId: string,
+): Promise<{ deleted: boolean; id: string }> {
+  return requestData<{ deleted: boolean; id: string }>({
+    method: 'DELETE',
+    url: API_ENDPOINTS.businesses.customerDetail(businessId, customerId),
+  });
+}
+
 export function listSuppliers(
   businessId: string,
   signal?: AbortSignal,
@@ -190,5 +213,15 @@ export function updateSupplier(
     method: 'PATCH',
     url: API_ENDPOINTS.businesses.supplierDetail(businessId, supplierId),
     data: payload,
+  });
+}
+
+export function deleteSupplier(
+  businessId: string,
+  supplierId: string,
+): Promise<{ deleted: boolean; id: string }> {
+  return requestData<{ deleted: boolean; id: string }>({
+    method: 'DELETE',
+    url: API_ENDPOINTS.businesses.supplierDetail(businessId, supplierId),
   });
 }

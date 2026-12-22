@@ -5,12 +5,16 @@ import {
   createInventoryItem,
   createLoan,
   createTransaction,
+  deleteInventoryItem,
+  deleteLoan,
+  deleteTransaction,
   listDataSources,
   listInventoryItems,
   listInventoryMovements,
   listLoans,
   listTransactions,
   recordInventoryMovement,
+  updateInventoryItem,
   updateLoan,
   updateTransaction,
   type TransactionCreatePayload,
@@ -21,6 +25,9 @@ import {
   createCustomer,
   createInvoice,
   createSupplier,
+  deleteCustomer,
+  deleteInvoice,
+  deleteSupplier,
   listCustomers,
   listInvoices,
   listSuppliers,
@@ -148,19 +155,30 @@ export function useSuppliersQuery(businessId: string | null) {
   });
 }
 
-export function useInventoryQuery(businessId: string | null, page = 1) {
+export function useInventoryQuery(
+  businessId: string | null,
+  pageOrParams: number | { page?: number; page_size?: number; search?: string; low_stock?: boolean } = 1,
+) {
   const { isDemoMode } = useAuth();
+  const params = typeof pageOrParams === 'number' ? { page: pageOrParams } : pageOrParams;
   return useQuery({
-    queryKey: ['business', businessId, 'inventory', page, isDemoMode ? 'demo' : 'live'],
+    queryKey: ['business', businessId, 'inventory', params, isDemoMode ? 'demo' : 'live'],
     queryFn: ({ signal }) => {
       if (isDemoMode) {
-        const items = DEMO_INVENTORY.filter((i) => i.business === businessId);
+        const q = params.search?.trim().toLowerCase() ?? '';
+        const items = DEMO_INVENTORY.filter((i) => {
+          if (i.business !== businessId) return false;
+          if (q && !i.name.toLowerCase().includes(q) && !i.sku.toLowerCase().includes(q)) {
+            return false;
+          }
+          return true;
+        });
         return Promise.resolve({
           items,
           pagination: { count: items.length, page: 1, page_size: 25, total_pages: 1, next: null, previous: null },
         });
       }
-      return listInventoryItems(businessId!, { page }, signal);
+      return listInventoryItems(businessId!, params, signal);
     },
     enabled: Boolean(businessId),
   });
@@ -176,19 +194,37 @@ export function useInventoryMovementsQuery(businessId: string | null, itemId: st
   });
 }
 
-export function useLoansQuery(businessId: string | null, page = 1) {
+export function useLoansQuery(
+  businessId: string | null,
+  pageOrParams:
+    | number
+    | { page?: number; page_size?: number; search?: string; loan_status?: string; loan_type?: string } = 1,
+) {
   const { isDemoMode } = useAuth();
+  const params = typeof pageOrParams === 'number' ? { page: pageOrParams } : pageOrParams;
   return useQuery({
-    queryKey: ['business', businessId, 'loans', page, isDemoMode ? 'demo' : 'live'],
+    queryKey: ['business', businessId, 'loans', params, isDemoMode ? 'demo' : 'live'],
     queryFn: ({ signal }) => {
       if (isDemoMode) {
-        const items = DEMO_LOANS.filter((l) => l.business === businessId);
+        const q = params.search?.trim().toLowerCase() ?? '';
+        const items = DEMO_LOANS.filter((l) => {
+          if (l.business !== businessId) return false;
+          if (params.loan_status && l.loan_status !== params.loan_status) return false;
+          if (q && !l.lender_name.toLowerCase().includes(q) && !l.notes.toLowerCase().includes(q)) {
+            return false;
+          }
+          return true;
+        });
         return Promise.resolve({
           items,
           pagination: { count: items.length, page: 1, page_size: 25, total_pages: 1, next: null, previous: null },
         });
       }
-      return listLoans(businessId!, { page }, signal);
+      return listLoans(
+        businessId!,
+        params as Parameters<typeof listLoans>[1],
+        signal,
+      );
     },
     enabled: Boolean(businessId),
   });
@@ -289,6 +325,11 @@ export function useBusinessMutations(businessId: string | null) {
       onSuccess: () =>
         queryClient.invalidateQueries({ queryKey: ['business', businessId, 'transactions'] }),
     }),
+    deleteTransaction: useMutation({
+      mutationFn: (id: string) => deleteTransaction(businessId!, id),
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ['business', businessId, 'transactions'] }),
+    }),
     createInvoice: useMutation({
       mutationFn: (payload: InvoiceCreatePayload) => createInvoice(businessId!, payload),
       onSuccess: () =>
@@ -302,6 +343,11 @@ export function useBusinessMutations(businessId: string | null) {
         id: string;
         payload: { due_date?: string; payment_status?: InvoicePaymentStatus; notes?: string };
       }) => updateInvoice(businessId!, id, payload),
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ['business', businessId, 'invoices'] }),
+    }),
+    deleteInvoice: useMutation({
+      mutationFn: (id: string) => deleteInvoice(businessId!, id),
       onSuccess: () =>
         queryClient.invalidateQueries({ queryKey: ['business', businessId, 'invoices'] }),
     }),
@@ -328,6 +374,11 @@ export function useBusinessMutations(businessId: string | null) {
       onSuccess: () =>
         queryClient.invalidateQueries({ queryKey: ['business', businessId, 'customers'] }),
     }),
+    deleteCustomer: useMutation({
+      mutationFn: (id: string) => deleteCustomer(businessId!, id),
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ['business', businessId, 'customers'] }),
+    }),
     createSupplier: useMutation({
       mutationFn: (payload: Parameters<typeof createSupplier>[1]) =>
         createSupplier(businessId!, payload),
@@ -340,9 +391,30 @@ export function useBusinessMutations(businessId: string | null) {
       onSuccess: () =>
         queryClient.invalidateQueries({ queryKey: ['business', businessId, 'suppliers'] }),
     }),
+    deleteSupplier: useMutation({
+      mutationFn: (id: string) => deleteSupplier(businessId!, id),
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ['business', businessId, 'suppliers'] }),
+    }),
     createInventoryItem: useMutation({
       mutationFn: (payload: Parameters<typeof createInventoryItem>[1]) =>
         createInventoryItem(businessId!, payload),
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ['business', businessId, 'inventory'] }),
+    }),
+    updateInventoryItem: useMutation({
+      mutationFn: ({
+        id,
+        payload,
+      }: {
+        id: string;
+        payload: Parameters<typeof updateInventoryItem>[2];
+      }) => updateInventoryItem(businessId!, id, payload),
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ['business', businessId, 'inventory'] }),
+    }),
+    deleteInventoryItem: useMutation({
+      mutationFn: (id: string) => deleteInventoryItem(businessId!, id),
       onSuccess: () =>
         queryClient.invalidateQueries({ queryKey: ['business', businessId, 'inventory'] }),
     }),
@@ -370,6 +442,10 @@ export function useBusinessMutations(businessId: string | null) {
     updateLoan: useMutation({
       mutationFn: ({ id, payload }: { id: string; payload: Partial<LoanWritePayload> }) =>
         updateLoan(businessId!, id, payload),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['business', businessId, 'loans'] }),
+    }),
+    deleteLoan: useMutation({
+      mutationFn: (id: string) => deleteLoan(businessId!, id),
       onSuccess: () => queryClient.invalidateQueries({ queryKey: ['business', businessId, 'loans'] }),
     }),
     createDataSource: useMutation({

@@ -1,6 +1,7 @@
 """Business-scoped financial data, inventory, and loan endpoints."""
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import F, Q
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics
 from rest_framework import status as http_status
@@ -30,6 +31,7 @@ from apps.financial_data.services import (
     create_transaction,
     record_inventory_movement,
 )
+from apps.invoices.models import InvoicePayment
 from apps.memberships.mixins import BusinessScopedViewMixin
 from apps.memberships.models import AccessScope
 
@@ -136,6 +138,14 @@ class TransactionListCreateView(BusinessScopedViewMixin, generics.ListAPIView):
             qs = qs.filter(transaction_date__gte=params["date_from"])
         if params.get("date_to"):
             qs = qs.filter(transaction_date__lte=params["date_to"])
+        search = (params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(
+                Q(description__icontains=search)
+                | Q(counterparty__icontains=search)
+                | Q(external_reference__icontains=search)
+                | Q(category__icontains=search)
+            )
         return qs
 
     @extend_schema(request=FinancialTransactionSerializer, responses=FinancialTransactionSerializer)
@@ -198,6 +208,18 @@ class TransactionDetailView(BusinessScopedViewMixin, APIView):
             ) from exc
         return success_response(request, data=FinancialTransactionSerializer(obj).data)
 
+    def delete(self, request, business_id, tx_id):
+        ctx = self.get_business_context(allowed_member_roles=self.MANAGEMENT_ROLES)
+        obj = self._get_object(ctx.business, tx_id)
+        if InvoicePayment.objects.filter(business=ctx.business, linked_transaction=obj).exists():
+            raise DomainAPIError(
+                message="Cannot delete a transaction linked to an invoice payment.",
+                code="CONFLICT",
+                status_code=http_status.HTTP_409_CONFLICT,
+            )
+        obj.delete()
+        return success_response(request, data={"deleted": True, "id": str(tx_id)})
+
 
 class InventoryItemListCreateView(BusinessScopedViewMixin, generics.ListAPIView):
     permission_classes = [IsAuthenticated]
@@ -208,7 +230,16 @@ class InventoryItemListCreateView(BusinessScopedViewMixin, generics.ListAPIView)
             required_grant_scope=AccessScope.INVENTORY,
             allow_lender_read=True,
         )
-        return InventoryItem.objects.filter(business=ctx.business)
+        qs = InventoryItem.objects.filter(business=ctx.business)
+        search = (self.request.query_params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(Q(name__icontains=search) | Q(sku__icontains=search))
+        if self.request.query_params.get("low_stock") == "true":
+            qs = qs.filter(
+                reorder_threshold__isnull=False,
+                current_stock_quantity__lte=F("reorder_threshold"),
+            )
+        return qs
 
     @extend_schema(request=InventoryItemSerializer, responses=InventoryItemSerializer)
     def post(self, request, business_id):
@@ -226,6 +257,63 @@ class InventoryItemListCreateView(BusinessScopedViewMixin, generics.ListAPIView)
             data=InventoryItemSerializer(item).data,
             status_code=http_status.HTTP_201_CREATED,
         )
+
+
+class InventoryItemDetailView(BusinessScopedViewMixin, APIView):
+    permission_classes = [IsAuthenticated]
+
+    def _get_object(self, business, item_id):
+        obj = InventoryItem.objects.filter(id=item_id, business=business).first()
+        if obj is None:
+            raise DomainAPIError(
+                message="Inventory item not found.",
+                code="NOT_FOUND",
+                status_code=http_status.HTTP_404_NOT_FOUND,
+            )
+        return obj
+
+    @extend_schema(responses=InventoryItemSerializer)
+    def get(self, request, business_id, item_id):
+        ctx = self.get_business_context(
+            required_grant_scope=AccessScope.INVENTORY,
+            allow_lender_read=True,
+        )
+        return success_response(
+            request,
+            data=InventoryItemSerializer(self._get_object(ctx.business, item_id)).data,
+        )
+
+    @extend_schema(request=InventoryItemSerializer, responses=InventoryItemSerializer)
+    def patch(self, request, business_id, item_id):
+        ctx = self.get_business_context(allowed_member_roles=self.MANAGEMENT_ROLES)
+        obj = self._get_object(ctx.business, item_id)
+        serializer = InventoryItemSerializer(instance=obj, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        for field, val in serializer.validated_data.items():
+            setattr(obj, field, val)
+        try:
+            obj.full_clean()
+            obj.save()
+        except DjangoValidationError as exc:
+            raise DomainAPIError(
+                message="Invalid inventory item update.",
+                code="VALIDATION_ERROR",
+                status_code=http_status.HTTP_400_BAD_REQUEST,
+                details=exc.message_dict if hasattr(exc, "message_dict") else list(exc.messages),
+            ) from exc
+        return success_response(request, data=InventoryItemSerializer(obj).data)
+
+    def delete(self, request, business_id, item_id):
+        ctx = self.get_business_context(allowed_member_roles=self.MANAGEMENT_ROLES)
+        obj = self._get_object(ctx.business, item_id)
+        if InventoryMovement.objects.filter(business=ctx.business, item=obj).exists():
+            raise DomainAPIError(
+                message="Cannot delete an inventory item with recorded stock movements.",
+                code="CONFLICT",
+                status_code=http_status.HTTP_409_CONFLICT,
+            )
+        obj.delete()
+        return success_response(request, data={"deleted": True, "id": str(item_id)})
 
 
 class InventoryMovementListCreateView(BusinessScopedViewMixin, generics.ListAPIView):
@@ -270,7 +358,16 @@ class LoanLiabilityListCreateView(BusinessScopedViewMixin, generics.ListAPIView)
             required_grant_scope=AccessScope.LOANS,
             allow_lender_read=True,
         )
-        return LoanLiability.objects.filter(business=ctx.business)
+        qs = LoanLiability.objects.filter(business=ctx.business)
+        params = self.request.query_params
+        if params.get("loan_status"):
+            qs = qs.filter(loan_status=params["loan_status"])
+        if params.get("loan_type"):
+            qs = qs.filter(loan_type=params["loan_type"])
+        search = (params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(Q(lender_name__icontains=search) | Q(notes__icontains=search))
+        return qs
 
     @extend_schema(request=LoanLiabilitySerializer, responses=LoanLiabilitySerializer)
     def post(self, request, business_id):
@@ -333,3 +430,9 @@ class LoanLiabilityDetailView(BusinessScopedViewMixin, APIView):
                 details=exc.message_dict if hasattr(exc, "message_dict") else list(exc.messages),
             ) from exc
         return success_response(request, data=LoanLiabilitySerializer(obj).data)
+
+    def delete(self, request, business_id, loan_id):
+        ctx = self.get_business_context(allowed_member_roles=self.MANAGEMENT_ROLES)
+        obj = self._get_object(ctx.business, loan_id)
+        obj.delete()
+        return success_response(request, data={"deleted": True, "id": str(loan_id)})

@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { Plus } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { CurrencyDisplay } from '../../components/ui/CurrencyDisplay';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -9,7 +10,9 @@ import { FinancialTable, type FinancialColumn } from '../../components/ui/Financ
 import { FormField, INPUT_CLASSES } from '../../components/ui/FormField';
 import { Modal } from '../../components/ui/Modal';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { SearchInput } from '../../components/ui/SearchInput';
 import { StatusBadge, toneForStatus } from '../../components/ui/StatusBadge';
+import { SummaryStatStrip } from '../../components/ui/SummaryStatStrip';
 import { useBusiness } from '../../hooks/useBusiness';
 import { useBusinessMutations, useTransactionsQuery } from '../../hooks/useQueries';
 import {
@@ -19,6 +22,7 @@ import {
   type TransactionDirection,
   type TransactionType,
 } from '../../types/api';
+import { formatCurrencyFull, parseDecimalDisplay } from '../../utils/currency';
 import { formatDate, formatEnumLabel, getTodayIsoDate } from '../../utils/format';
 
 export function TransactionsPage() {
@@ -26,6 +30,8 @@ export function TransactionsPage() {
   const { selectedBusiness, selectedBusinessId } = useBusiness();
 
   const [page, setPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState<TransactionType | ''>('');
   const [directionFilter, setDirectionFilter] = useState<TransactionDirection | ''>('');
   const [reconFilter, setReconFilter] = useState<ReconciliationStatus | ''>('');
@@ -35,6 +41,8 @@ export function TransactionsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<FinancialTransaction | null>(null);
   const [selectedTx, setSelectedTx] = useState<FinancialTransaction | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<FinancialTransaction | null>(null);
+  const [deleteError, setDeleteError] = useState<Error | null>(null);
 
   // Form state
   const [txDate, setTxDate] = useState(getTodayIsoDate());
@@ -54,8 +62,29 @@ export function TransactionsPage() {
     reconciliation_status: reconFilter,
     date_from: dateFrom,
     date_to: dateTo,
+    category: categoryFilter.trim() || undefined,
+    search: searchTerm.trim() || undefined,
   });
-  const { createTransaction, updateTransaction } = useBusinessMutations(selectedBusinessId);
+  const { createTransaction, updateTransaction, deleteTransaction } =
+    useBusinessMutations(selectedBusinessId);
+
+  const pageRows = useMemo(() => txQuery.data?.items ?? [], [txQuery.data?.items]);
+  const currency = selectedBusiness?.preferred_currency || 'INR';
+  const summaryStats = useMemo(() => {
+    let credits = 0;
+    let debits = 0;
+    for (const tx of pageRows) {
+      const amt = parseDecimalDisplay(tx.amount);
+      if (tx.direction === 'CREDIT') credits += amt;
+      else debits += amt;
+    }
+    return {
+      credits,
+      debits,
+      net: credits - debits,
+      totalCount: txQuery.data?.pagination?.count ?? pageRows.length,
+    };
+  }, [pageRows, txQuery.data?.pagination?.count]);
 
   if (!selectedBusinessId) {
     return (
@@ -174,6 +203,18 @@ export function TransactionsPage() {
     },
   ];
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    try {
+      await deleteTransaction.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+      setSelectedTx(null);
+    } catch (err) {
+      setDeleteError(err as Error);
+    }
+  };
+
   const activeError = (createTransaction.error || updateTransaction.error) as Error | null;
 
   return (
@@ -189,8 +230,58 @@ export function TransactionsPage() {
         }
       />
 
+      <SummaryStatStrip
+        items={[
+          {
+            label: 'Total Matching Records',
+            value: summaryStats.totalCount,
+            sublabel: `Showing ${pageRows.length} on this page`,
+          },
+          {
+            label: 'Page Credits (Inflows)',
+            value: formatCurrencyFull(summaryStats.credits, currency),
+            tone: 'positive',
+          },
+          {
+            label: 'Page Debits (Outflows)',
+            value: formatCurrencyFull(summaryStats.debits, currency),
+            tone: 'warn',
+          },
+          {
+            label: 'Page Net Flow',
+            value: formatCurrencyFull(summaryStats.net, currency),
+            tone: summaryStats.net >= 0 ? 'brand' : 'danger',
+          },
+        ]}
+      />
+
+      {deleteError && <ErrorState error={deleteError} />}
+
       {/* Filters */}
-      <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <SearchInput
+            value={searchTerm}
+            onChange={(val) => {
+              setSearchTerm(val);
+              setPage(1);
+            }}
+            placeholder="Search description, counterparty, category, or ref…"
+            ariaLabel="Search transactions"
+          />
+          <input
+            type="text"
+            aria-label="Filter by category"
+            placeholder="Filter by category (e.g. RENT, SALES_REVENUE)"
+            value={categoryFilter}
+            onChange={(e) => {
+              setCategoryFilter(e.target.value);
+              setPage(1);
+            }}
+            className={INPUT_CLASSES}
+          />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <select
           aria-label="Filter by transaction type"
           value={typeFilter}
@@ -259,6 +350,7 @@ export function TransactionsPage() {
           }}
           className={INPUT_CLASSES}
         />
+        </div>
       </div>
 
       <FinancialTable
@@ -322,13 +414,27 @@ export function TransactionsPage() {
                 <dd className="text-ink">{selectedTx.description || '—'}</dd>
               </div>
             </dl>
-            <div className="flex justify-end gap-2 border-t border-border pt-3">
-              <Button variant="secondary" size="sm" onClick={() => openEditModal(selectedTx)}>
-                {t('common.edit')}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setDeleteError(null);
+                  setDeleteTarget(selectedTx);
+                }}
+                className="text-danger hover:bg-danger-soft/50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
               </Button>
-              <Button variant="primary" size="sm" onClick={() => setSelectedTx(null)}>
-                {t('common.close')}
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => openEditModal(selectedTx)}>
+                  {t('common.edit')}
+                </Button>
+                <Button variant="primary" size="sm" onClick={() => setSelectedTx(null)}>
+                  {t('common.close')}
+                </Button>
+              </div>
             </div>
           </div>
         )}
@@ -455,6 +561,23 @@ export function TransactionsPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Transaction"
+        message={
+          deleteTarget
+            ? `Delete "${deleteTarget.description || formatEnumLabel(deleteTarget.transaction_type)}" (${deleteTarget.amount} ${deleteTarget.currency})? Transactions linked to invoice payments cannot be deleted.`
+            : ''
+        }
+        confirmLabel="Delete"
+        onConfirm={() => void handleConfirmDelete()}
+        onCancel={() => {
+          setDeleteTarget(null);
+          setDeleteError(null);
+        }}
+        isLoading={deleteTransaction.isPending}
+      />
     </div>
   );
 }

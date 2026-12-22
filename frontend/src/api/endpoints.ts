@@ -23,6 +23,8 @@ export const API_ENDPOINTS = {
       `/businesses/${segment(businessId)}/transactions/${segment(txId)}/`,
     dataSources: (businessId: string) => `/businesses/${segment(businessId)}/data-sources/`,
     inventory: (businessId: string) => `/businesses/${segment(businessId)}/inventory/`,
+    inventoryDetail: (businessId: string, itemId: string) =>
+      `/businesses/${segment(businessId)}/inventory/${segment(itemId)}/`,
     inventoryMovements: (businessId: string, itemId: string) =>
       `/businesses/${segment(businessId)}/inventory/${segment(itemId)}/movements/`,
     loans: (businessId: string) => `/businesses/${segment(businessId)}/loans/`,

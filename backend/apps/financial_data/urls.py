@@ -5,6 +5,7 @@ from django.urls import path
 from apps.financial_data.views import (
     DataSourceDetailView,
     DataSourceListCreateView,
+    InventoryItemDetailView,
     InventoryItemListCreateView,
     InventoryMovementListCreateView,
     LoanLiabilityDetailView,
@@ -21,6 +22,7 @@ urlpatterns = [
     path("transactions/", TransactionListCreateView.as_view(), name="transaction-list-create"),
     path("transactions/<uuid:tx_id>/", TransactionDetailView.as_view(), name="transaction-detail"),
     path("inventory/", InventoryItemListCreateView.as_view(), name="inventory-list-create"),
+    path("inventory/<uuid:item_id>/", InventoryItemDetailView.as_view(), name="inventory-detail"),
     path(
         "inventory/<uuid:item_id>/movements/",
         InventoryMovementListCreateView.as_view(),
