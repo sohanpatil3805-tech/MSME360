@@ -8,6 +8,7 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.views import TokenRefreshView as SimpleJWTTokenRefreshView
 
+from apps.accounts.models import User
 from apps.accounts.serializers import (
     LoginRequestSerializer,
     LogoutRequestSerializer,
@@ -72,6 +73,9 @@ class RefreshTokenView(SimpleJWTTokenRefreshView):
             serializer.is_valid(raise_exception=True)
         except TokenError as exc:
             raise InvalidToken(exc.args[0]) from exc
+        except User.DoesNotExist as exc:
+            # the token is still valid but its account was deleted
+            raise InvalidToken() from exc
         return success_response(request, data=serializer.validated_data)
 
 

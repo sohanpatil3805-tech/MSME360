@@ -8,6 +8,7 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import LanguageChoices, User, UserRole
 from apps.audit.models import AuditLog
@@ -52,6 +53,16 @@ class NeonDatabaseConfigTests(TestCase):
 
 
 class AuthAndProfileAPITests(APITestCase):
+    def test_refresh_for_a_deleted_user_returns_401(self):
+        user = User.objects.create_user(email="gone@example.test", password="Test-pass-123!")
+        refresh = str(RefreshToken.for_user(user))
+        user.delete()
+        response = self.client.post(
+            "/api/v1/auth/token/refresh/", {"refresh": refresh}, format="json"
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(response.json()["success"])
+
     def test_register_login_refresh_me_and_logout_lifecycle(self):
         reg_resp = self.client.post(
             "/api/v1/auth/register/",
